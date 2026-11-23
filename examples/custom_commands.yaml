@@ -1,0 +1,5 @@
+# Custom AT commands for the AT COMMANDS tab (Load custom...).
+# A list of strings, or of { text, description } objects.
+- text: AT%XSYSTEMMODE?
+  description: Read the system mode
+- AT+CFUN?

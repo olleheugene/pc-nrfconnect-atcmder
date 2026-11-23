@@ -1,0 +1,70 @@
+- index: 0
+  checked: false
+  title:
+    text: AT+CGMR
+    disabled: false
+  time: 5.0
+  hexmode: false
+- index: 1
+  checked: false
+  title:
+    text: AT+CGSN=1
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 2
+  checked: false
+  title:
+    text: AT%XICCID
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 3
+  checked: false
+  title:
+    text: AT+CGDCONT?
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 4
+  checked: false
+  title:
+    text: AT#XTCPCLI=2,"[64:FF94::DC7A:0CEF]",4242
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 5
+  checked: false
+  title:
+    text: AT#XTCPSEND="12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890"
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 6
+  checked: false
+  title:
+    text: AT#XPING="ipv6.google.com",45,5000,5,1000
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 7
+  checked: false
+  title:
+    text: AT#FOTA
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 8
+  checked: false
+  title:
+    text: AT#USIMOTA
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 9
+  checked: false
+  title:
+    text: AT%XMODEMTRACE=1,2
+    disabled: false
+  time: 0.5
+  hexmode: false

@@ -1,0 +1,70 @@
+- index: 0
+  checked: false
+  title:
+    text: AT+CEREG=1
+    disabled: false
+  time: 5.0
+  hexmode: false
+- index: 1
+  checked: false
+  title:
+    text: AT%XBANDLOCK=2,"10000100"
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 2
+  checked: false
+  title:
+    text: AT%XUSIMLCK=1,"PN","123456789",1,"450.04:450.08"
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 3
+  checked: false
+  title:
+    text: AT%XUSIMLCK=2,"PN","123456789"
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 4
+  checked: false
+  title:
+    text: AT+CPSMS=1,"","","10100010","00100001"
+    disabled: false
+  time: 0.5
+  hexmode: false
+- index: 5
+  checked: false
+  title:
+    text: AT+CFUN=0
+    disabled: false
+  time: 0.01
+  hexmode: false
+- index: 6
+  checked: false
+  title:
+    text: AT%XMODEMTRACE=1,2
+    disabled: false
+  time: 0.01
+  hexmode: false
+- index: 7
+  checked: false
+  title:
+    text: AT%XFACTORYRESET=0
+    disabled: false
+  time: 0.01
+  hexmode: false
+- index: 8
+  checked: false
+  title:
+    text: AT+CFUN=4
+    disabled: false
+  time: 0.01
+  hexmode: false
+- index: 9
+  checked: false
+  title:
+    text: AT+CFUN=1
+    disabled: false
+  time: 0.01
+  hexmode: false

@@ -1,0 +1,3 @@
+# one command per line, optional description after a Tab
+AT+CGMR	Modem firmware revision
+AT+CFUN?

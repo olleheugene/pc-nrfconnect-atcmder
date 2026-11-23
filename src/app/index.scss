@@ -1,0 +1,748 @@
+.atcmder-view {
+    height: 100%;
+    display: flex;
+    min-height: 0;
+}
+.atcmder-commands-wrap {
+    flex-shrink: 0;
+    min-width: 0;
+    height: 100%;
+}
+.atcmder-divider {
+    flex: 0 0 18px;
+    position: relative;
+    cursor: col-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 7px;
+        width: 4px;
+        border-radius: 2px;
+        background: #b5bec7;
+    }
+    &:hover::before {
+        background: #0090d7;
+    }
+}
+.atcmder-collapse {
+    position: relative;
+    z-index: 1;
+    width: 18px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #aeb7c0;
+    border-radius: 3px;
+    background: #fff;
+    line-height: 1;
+    cursor: pointer;
+}
+body.atcmder-resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+.atcmder-commands {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+.atcmder-terminal {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+.atcmder-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    input {
+        max-width: 240px;
+    }
+}
+.atcmder-spacer {
+    flex: 1;
+}
+.atcmder-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    flex: 1;
+}
+.atcmder-cmd {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    &.atcmder-disabled {
+        opacity: 0.5;
+    }
+    input.form-control {
+        flex: 1;
+        min-width: 0;
+    }
+    input.atcmder-time {
+        flex: 0 0 64px;
+    }
+}
+.atcmder-cmd-no {
+    width: 20px;
+    text-align: right;
+    color: #7a8794;
+    font-size: 12px;
+}
+.atcmder-mono,
+.atcmder-output {
+    font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+.atcmder-mode {
+    border: 1px solid #aeb7c0;
+    background: #fff;
+    border-radius: 2px;
+    font-size: 11px;
+    padding: 2px 6px;
+    width: 52px;
+    &.atcmder-mode-hex {
+        background: #0090d7;
+        border-color: #0090d7;
+        color: #fff;
+    }
+}
+.atcmder-output {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: #1b1f23;
+    color: #d8dee4;
+    padding: 8px;
+    border-radius: 2px;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+.atcmder-line {
+    display: flex;
+    gap: 10px;
+    min-height: 1.3em;
+    &.atcmder-tx .atcmder-text {
+        color: #7fd1ff;
+    }
+}
+.atcmder-lineno {
+    flex: 0 0 4ch;
+    text-align: right;
+    color: #6b7580;
+    user-select: none;
+}
+.atcmder-time {
+    flex: 0 0 auto;
+    color: #8b97a3;
+    user-select: none;
+}
+.atcmder-input-row {
+    display: flex;
+    gap: 8px;
+    input {
+        flex: 1;
+    }
+}
+.atcmder-chart {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #d0d7de;
+}
+.atcmder-chart-head,
+.atcmder-chart-row {
+    display: grid;
+    grid-template-columns: 190px 1fr 1fr;
+    gap: 12px;
+    padding: 3px 8px;
+    font-family: Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+}
+.atcmder-chart-head {
+    position: sticky;
+    top: 0;
+    background: #eef1f4;
+    font-weight: bold;
+}
+.atcmder-chart-lane {
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+.atcmder-chart-tx .atcmder-chart-lane {
+    color: #0072a8;
+}
+.atcmder-chart-rx .atcmder-chart-lane {
+    color: #1a7f37;
+}
+.atcmder-chart-row .atcmder-time small {
+    margin-left: 4px;
+}
+.atcmder-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 6px;
+}
+.atcmder-label {
+    font-size: 12px;
+}
+.atcmder-row {
+    display: flex;
+    gap: 6px;
+}
+.atcmder-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+.atcmder-status {
+    font-size: 12px;
+    margin-top: 6px;
+    word-break: break-word;
+}
+.atcmder-help {
+    max-width: 760px;
+}
+.atcmder-shortcuts td {
+    padding: 2px 16px 2px 0;
+}
+
+.atcmder-dropdown {
+    margin-bottom: 8px;
+}
+.atcmder-family {
+    max-width: 150px;
+}
+.atcmder-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.atcmder-chip {
+    border: 1px solid #aeb7c0;
+    background: #fff;
+    border-radius: 12px;
+    padding: 2px 10px;
+    font-size: 12px;
+    &.atcmder-chip-on {
+        background: #0090d7;
+        border-color: #0090d7;
+        color: #fff;
+    }
+}
+.atcmder-catalog {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border: 1px solid #d0d7de;
+    background: #fff;
+}
+.atcmder-catalog-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #eef1f4;
+}
+.atcmder-catalog-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    code {
+        color: #0b4f7a;
+        word-break: break-all;
+    }
+    span {
+        font-size: 12px;
+        color: #5b6672;
+    }
+}
+.atcmder-tag {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: #fff3cd;
+    white-space: nowrap;
+}
+.atcmder-note,
+.atcmder-empty {
+    font-size: 12px;
+    color: #5b6672;
+    padding: 6px;
+}
+
+.atcmder-at-view {
+    gap: 16px;
+}
+.atcmder-slots {
+    width: 240px;
+}
+.atcmder-catalog-row {
+    cursor: pointer;
+    &:hover {
+        background: #eef6fb;
+    }
+}
+.atcmder-cmd-no {
+    cursor: pointer;
+}
+.atcmder-cmd.atcmder-target {
+    outline: 0;
+}
+
+.atcmder-cmd.atcmder-drop {
+    outline: 2px dashed #0090d7;
+    outline-offset: 2px;
+    background: #eef6fb;
+}
+
+.atcmder-slots .atcmder-toolbar {
+    flex-wrap: wrap;
+}
+.atcmder-slots .atcmder-cmd-no {
+    width: 18px;
+}
+
+.atcmder-output {
+    cursor: text;
+}
+.atcmder-prompt {
+    align-items: center;
+}
+.atcmder-prompt-mark {
+    color: #6b7580;
+    user-select: none;
+}
+.atcmder-prompt-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    padding: 0;
+    background: transparent;
+    color: #fff;
+    font-size: inherit;
+    caret-color: #7fd1ff;
+}
+
+/* ---- TAXEL-style look: slate palette, cards with an accent edge, pill badges ---- */
+.atcmder-commands,
+.atcmder-terminal {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-top: 4px solid #64748b;
+    border-radius: 3px;
+    padding: 10px 12px;
+}
+.atcmder-terminal {
+    border-top-color: #0090d7;
+}
+.atcmder-view {
+    gap: 0;
+}
+.atcmder-at-view {
+    gap: 16px;
+}
+.atcmder-divider::before {
+    background: #cbd5e1;
+}
+.atcmder-collapse {
+    border-color: #cbd5e1;
+    color: #475569;
+    background: #f8fafc;
+    &:hover {
+        background: #e2e8f0;
+    }
+}
+.atcmder-toolbar {
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.atcmder-rows {
+    gap: 6px;
+    padding-right: 4px;
+}
+.atcmder-cmd {
+    padding: 5px 8px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 2px;
+    transition: box-shadow 0.12s, border-color 0.12s;
+    &:hover {
+        border-color: #0090d7;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+    }
+}
+.atcmder-cmd-no {
+    width: 22px;
+    height: 20px;
+    line-height: 20px;
+    text-align: center;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: #475569;
+    font-weight: 700;
+    font-size: 11px;
+}
+.atcmder-mode {
+    border-radius: 10px;
+    border-color: #cbd5e1;
+    font-weight: 700;
+    color: #475569;
+    &.atcmder-mode-hex {
+        color: #fff;
+    }
+}
+.atcmder-chart,
+.atcmder-catalog {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+}
+.atcmder-chart-head {
+    background: #e2e8f0;
+    color: #334155;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+.atcmder-chart-row {
+    border-bottom: 1px solid #f1f5f9;
+    border-left: 4px solid transparent;
+    &.atcmder-chart-tx {
+        border-left-color: #0090d7;
+        background: #f0f9ff;
+    }
+    &.atcmder-chart-rx {
+        border-left-color: #10b981;
+        background: #f0fdf4;
+    }
+}
+.atcmder-catalog-row {
+    border-left: 4px solid transparent;
+    border-bottom-color: #f1f5f9;
+    &:hover {
+        border-left-color: #0090d7;
+        background: #f0f9ff;
+    }
+}
+.atcmder-catalog-text code {
+    color: #0369a1;
+    font-weight: 600;
+}
+.atcmder-chip {
+    border-color: #cbd5e1;
+    color: #475569;
+    font-weight: 600;
+    &:hover {
+        background: #e2e8f0;
+    }
+    &.atcmder-chip-on {
+        color: #fff;
+    }
+}
+.atcmder-tag {
+    border-radius: 10px;
+    padding: 1px 8px;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+}
+.atcmder-note,
+.atcmder-empty,
+.atcmder-status {
+    color: #64748b;
+}
+.atcmder-help {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-top: 4px solid #64748b;
+    border-radius: 3px;
+    padding: 12px 16px;
+    h1,
+    h2,
+    h3,
+    h4,
+    h5 {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #64748b;
+        border-bottom: 1px solid #e5e7eb;
+        padding-bottom: 2px;
+        margin: 14px 0 6px;
+    }
+}
+.atcmder-shortcuts td:first-child {
+    font-weight: 700;
+    color: #334155;
+}
+
+/* Toolbars: keep every button/label on one line and wrap whole items when the pane is narrow. */
+.atcmder-toolbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    > * {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    > .atcmder-spacer {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
+/* A slot that is on for the sequential send (click its number to toggle). */
+.atcmder-cmd.atcmder-checked {
+    background: #eff6ff;
+    border-color: #0090d7;
+    .atcmder-cmd-no {
+        background: #0090d7;
+        color: #fff;
+    }
+}
+
+/* Custom AT commands */
+.atcmder-form-error {
+    flex-basis: 100%;
+    color: #dc2626;
+    font-size: 12px;
+}
+.atcmder-custom-form {
+    padding: 8px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #0090d7;
+    border-radius: 2px;
+    input {
+        flex: 1 1 160px;
+        min-width: 0;
+        max-width: none;
+    }
+}
+.atcmder-tag-custom {
+    background: #dbeafe;
+    color: #1e40af;
+}
+.atcmder-icon-btn {
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    padding: 0 4px;
+    cursor: pointer;
+    &:hover {
+        color: #0090d7;
+    }
+}
+
+/* Terminal (Serial Terminal look) */
+.atcmder-term {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.atcmder-term-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    /* A little room below the last row, so that it is not cut off at the edge. */
+    padding-bottom: 14px;
+    background: #263238;
+    border-radius: 2px;
+    box-sizing: border-box;
+}
+.atcmder-xterm {
+    height: 100%;
+    background: #263238;
+    padding: 8px;
+    border-radius: 2px;
+    /* Not hidden: a row that sticks out at the bottom shows in the room below instead of being cut. */
+    overflow: visible;
+    box-sizing: border-box;
+    border: 0;
+}
+.atcmder-prompt-bar {
+    display: flex;
+    margin-bottom: 4px;
+    background: #263238;
+    .atcmder-prompt-gt {
+        padding: 6px 0 6px 8px;
+        color: #eceff1;
+        font-size: 110%;
+        user-select: none;
+    }
+    .atcmder-prompt-field {
+        flex: 1;
+        min-width: 0;
+        padding: 0 6px;
+        border: 0;
+        outline: 0;
+        background: #263238;
+        color: #eceff1;
+        font-family: Menlo, Monaco, Consolas, 'Courier New', monospace;
+        &::placeholder {
+            color: #b0bec5;
+        }
+    }
+    button {
+        width: 56px;
+        height: 34px;
+        border: 0;
+        background: #37474f;
+        color: #fff;
+        &:hover {
+            background: #455a64;
+        }
+    }
+}
+.atcmder-clear-console {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    border: 0;
+    border-radius: 3px 0 0 0;
+    background: #37474f;
+    color: #fff;
+    text-transform: uppercase;
+    font-size: 80%;
+    padding: 4px 8px;
+    &:hover {
+        background: #546e7a;
+    }
+}
+
+/* xterm scrollbar: dark track, shown only when there is something to scroll (as in Serial Terminal). */
+.atcmder-xterm {
+    .xterm-viewport {
+        background-color: #263238 !important;
+        overflow-y: auto !important;
+        &::-webkit-scrollbar,
+        &::-webkit-scrollbar-corner {
+            width: 14px;
+            height: 14px;
+            background: #263238;
+        }
+        &::-webkit-scrollbar-track {
+            background: #263238;
+        }
+        &::-webkit-scrollbar-thumb {
+            background: #eceff1;
+            border-radius: 14px;
+            border: 5px solid #263238;
+        }
+        &::-webkit-scrollbar-thumb:hover {
+            background: #cfd8dc;
+        }
+    }
+}
+
+/* AT COMMANDS tab slots look like the TERMINAL tab rows; the selected slot / drop target is tinted. */
+.atcmder-slots {
+    .atcmder-cmd.atcmder-target,
+    .atcmder-cmd.atcmder-drop {
+        outline: 0;
+        background: #eef6fb;
+        border-color: #0090d7;
+    }
+}
+
+/* Sequence chart, diagram view (as in the RF PHY Test Mode app). */
+.atcmder-diagram {
+    display: block;
+    width: 100%;
+    background: #fff;
+}
+
+/* Find bar of the terminal (Ctrl/Cmd+F) */
+.atcmder-search {
+    position: absolute;
+    top: 6px;
+    right: 22px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background: #37474f;
+    border-radius: 3px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    input {
+        width: 160px;
+        padding: 2px 6px;
+        border: 0;
+        outline: 0;
+        background: #263238;
+        color: #eceff1;
+        font-size: 12px;
+    }
+    .atcmder-search-count {
+        min-width: 52px;
+        padding: 0 6px;
+        color: #b0bec5;
+        font-size: 11px;
+        text-align: center;
+        white-space: nowrap;
+    }
+    button {
+        width: 22px;
+        border: 0;
+        background: transparent;
+        color: #eceff1;
+        &:hover {
+            background: #546e7a;
+        }
+    }
+}
+
+.atcmder-docs-status {
+    font-size: 12px;
+    color: #607d8b;
+}
+
+/* HELP fills the pane like the SEQUENCE CHART card and follows the window size. */
+.atcmder-help {
+    max-width: none;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow: auto;
+    border-top-color: #0090d7;
+}
+
+/* HIGHLIGHT tab: the "Highlight texts" pane and the "Highlight" description pane are each half of the width. */
+.atcmder-highlight-view {
+    .atcmder-commands-wrap.atcmder-slots,
+    .atcmder-terminal {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+/* HIGHLIGHT tab: the texts and the explanation share the width 50:50. */
+.atcmder-highlight-view {
+    .atcmder-slots,
+    > .atcmder-terminal {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+}

@@ -1,0 +1,61 @@
+{
+    "name": "pc-nrfconnect-atcmder",
+    "version": "1.0.0",
+    "description": "ATCMDer - serial terminal with predefined and sequential AT commands",
+    "displayName": "ATCMDer",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/olleheugene/atcmder.git"
+    },
+    "author": "eugeneyu",
+    "license": "SEE LICENSE IN LICENSE",
+    "engines": {
+        "nrfconnect": ">=5.2.0"
+    },
+    "nrfConnectForDesktop": {
+        "nrfutilCore": "8.1.1",
+        "nrfutil": {
+            "device": [
+                "2.7.16"
+            ]
+        },
+        "html": "dist/index.html"
+    },
+    "main": "dist/bundle.js",
+    "files": [
+        "dist/",
+        "!dist/**/*.map",
+        "!dist/nordic-publish.js",
+        "resources/icon.*",
+        "examples/",
+        "docs/",
+        "Changelog.md",
+        "README.md",
+        "LICENSE"
+    ],
+    "scripts": {
+        "watch": "run-p --silent --continue-on-error watch:*",
+        "watch:build": "run-esbuild --watch",
+        "watch:types": "tsc --noEmit --pretty --watch --preserveWatchOutput",
+        "build:dev": "run-esbuild",
+        "build:prod": "run-esbuild --prod",
+        "test": "jest",
+        "check": "run-p --silent --continue-on-error --print-label check:*",
+        "check:lint": "eslint --color .",
+        "check:types": "check-for-typescript tsc --noEmit --pretty",
+        "package": "run-s build:prod && rm -f pc-nrfconnect-atcmder-*.tgz && npm pack"
+    },
+    "devDependencies": {
+        "@nordicsemiconductor/pc-nrfconnect-shared": "^226.0.0",
+        "@types/js-yaml": "^4.0.9",
+        "@types/node": "^18.19.0",
+        "@xterm/addon-fit": "^0.10.0",
+        "@xterm/addon-search": "^0.15.0",
+        "@xterm/xterm": "^5.5.0",
+        "js-yaml": "^4.1.0"
+    },
+    "prettier": "@nordicsemiconductor/pc-nrfconnect-shared/config/prettier.config.js",
+    "overrides": {
+        "@types/node": "^18.19.0"
+    }
+}

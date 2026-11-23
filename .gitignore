@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output and packaged app
+dist/
+*.tgz
+
+# Test / coverage output
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/
