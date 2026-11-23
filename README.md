@@ -2,9 +2,9 @@
 
 A serial terminal for talking to Nordic devices, with one-click predefined commands, timed sequential
 send, a searchable AT command reference, text highlighting and a sequence chart of the exchange.
-Ported from the Python/PySide6 [ATCMDer](https://github.com/olleheugene/atcmder).
+**Ported from the Python/PySide6 [ATCMDer](https://github.com/olleheugene/atcmder) to nRF Connect for Desktop.**
 
-![ATCMDer](docs/main.png)
+![image-20261123122907610](./docs/image-20261123122907610.png)
 
 ## Contents
 
@@ -158,14 +158,36 @@ single Sequential time interval.
 
 ## Build and install
 
+ATCMDer is installed as a **local app** of nRF Connect for Desktop. Requirements: nRF Connect for Desktop
+5.2.0 or newer, and Node.js with npm to build it.
+
+### Install with the script (macOS / Linux)
+
 ```sh
 npm install
-npm run check          # types (and lint where available)
-npm test
+npm test               # optional
 npm run package        # builds and creates pc-nrfconnect-atcmder-<version>.tgz
-./install-local.sh     # installs it as a local app
+./install-local.sh     # unpacks the newest .tgz into the local apps folder
 ```
 
-Restart nRF Connect for Desktop; ATCMDer appears under **Local apps**.
-For development, `npm run watch` and link the app as described in the
+`install-local.sh` replaces any previous copy in `~/.nrfconnect-apps/local/pc-nrfconnect-atcmder`. To install a
+specific package, pass it as an argument: `./install-local.sh pc-nrfconnect-atcmder-1.0.0.tgz`.
+
+### Install by hand (any OS, e.g. Windows)
+
+1. Run `npm install` and `npm run package`.
+2. Create the folder `.nrfconnect-apps/local/pc-nrfconnect-atcmder` in your home directory (delete it first
+   if it exists).
+3. Extract the `.tgz` into it so that `package.json` and `dist/` are directly inside that folder, not in an
+   extra `package/` subfolder (`tar -xzf <file>.tgz -C <folder> --strip-components=1`).
+
+### Start the app
+
+Restart nRF Connect for Desktop. ATCMDer appears under **Local apps**; click **Open**. After installing a new
+build, restart nRF Connect for Desktop again to load it.
+
+### Development
+
+`npm run watch` rebuilds on every change and `npm run check` runs the type check (and lint where
+available). Link the app as described in the
 [pc-nrfconnect-shared](https://github.com/NordicSemiconductor/pc-nrfconnect-shared) documentation.
