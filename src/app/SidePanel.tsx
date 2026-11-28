@@ -28,6 +28,7 @@ import { stripAnsi } from '../core/ansi';
 import { LINE_ENDINGS, LineEndingName } from '../core/lineEnding';
 import {
     clearRaw,
+    scrollToBottom,
     getRawBuffer,
     listPorts,
     normalizeSettings,
@@ -41,6 +42,7 @@ import {
     connectSerial,
     loadGroupFromFile,
     persist,
+    resetDevice,
     saveGroupToFile,
     toggleConnection,
 } from '../features/atcmderSlice';
@@ -72,8 +74,15 @@ export default () => {
     const state = useAtcmder();
     // Saves settings, command lists and history whenever they change, whichever tab is open.
     useEffect(() => persist(state), [state]);
-    const { settings, lineEnding, conflict, connected, connecting, status } =
-        state;
+    const {
+        settings,
+        lineEnding,
+        conflict,
+        connected,
+        connecting,
+        resetting,
+        status,
+    } = state;
     const { options } = state;
 
     // What the terminal shows for what is sent: the line in Line mode, the characters in Shell mode
@@ -204,6 +213,7 @@ export default () => {
         lineEnding,
     ]);
 
+    const canReset = !!device?.traits?.jlink && !!device.serialNumber;
     const locked = connected || connecting || choices.length === 0;
     const set = (changes: Partial<typeof settings>) =>
         dispatch(actions.setSettings(changes));
@@ -330,6 +340,19 @@ export default () => {
                         : connecting
                         ? 'Connecting...'
                         : 'Connect to port'}
+                </Button>
+                <Button
+                    variant="secondary"
+                    className="tw-w-full"
+                    disabled={!canReset || resetting}
+                    title={
+                        canReset
+                            ? 'Reset the selected device via J-Link'
+                            : 'Select a device with J-Link to reset'
+                    }
+                    onClick={() => dispatch(resetDevice())}
+                >
+                    {resetting ? 'Resetting...' : 'Reset device (J-Link)'}
                 </Button>
                 <div className="atcmder-status">{status}</div>
             </Group>
@@ -483,6 +506,25 @@ export default () => {
             </Group>
 
             <Group heading="Terminal" collapsible>
+                <Toggle
+                    isToggled={options.autoScroll}
+                    onToggle={v =>
+                        dispatch(actions.setOptions({ autoScroll: v }))
+                    }
+                    label="Auto scroll"
+                    title="Keep the terminal at the newest output while data arrives"
+                />
+                <Button
+                    variant="secondary"
+                    className="tw-w-full"
+                    title="Jump to the end of the terminal"
+                    onClick={() => {
+                        dispatch(actions.setOptions({ autoScroll: true }));
+                        scrollToBottom();
+                    }}
+                >
+                    Scroll to bottom
+                </Button>
                 <Button
                     variant="secondary"
                     className="tw-w-full"

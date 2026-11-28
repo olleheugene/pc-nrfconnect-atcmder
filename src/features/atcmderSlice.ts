@@ -5,7 +5,11 @@ import type {
     AppThunk,
     NrfConnectState,
 } from '@nordicsemiconductor/pc-nrfconnect-shared';
-import { persistSerialPortOptions } from '@nordicsemiconductor/pc-nrfconnect-shared';
+import {
+    persistSerialPortOptions,
+    selectedDevice,
+} from '@nordicsemiconductor/pc-nrfconnect-shared';
+import { NrfutilDeviceLib } from '@nordicsemiconductor/pc-nrfconnect-shared/nrfutil/device';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import fs from 'fs';
 
@@ -39,6 +43,8 @@ export interface Options {
     echoOnShell: boolean;
     /* Sequential send: wait after each command, in ms (0 - 10000). */
     sequenceIntervalMs: number;
+    /* Terminal: jump to the newest output whenever something is received. */
+    autoScroll: boolean;
 }
 
 export interface CustomCommand {
@@ -67,6 +73,7 @@ export interface AtcmderState {
     lineEnding: LineEndingName;
     connected: boolean;
     connecting: boolean;
+    resetting: boolean;
     /* Set while the port is open elsewhere with different settings. */
     conflict: boolean;
     ports: string[];
@@ -96,6 +103,7 @@ const initialState: AtcmderState = {
     lineEnding: 'CRLF',
     connected: false,
     connecting: false,
+    resetting: false,
     conflict: false,
     ports: [],
     status: 'Disconnected',
@@ -115,6 +123,7 @@ const initialState: AtcmderState = {
         clearOnSend: true,
         echoOnShell: true,
         sequenceIntervalMs: 1000,
+        autoScroll: true,
     },
 };
 
@@ -276,6 +285,9 @@ const slice = createSlice({
         ) {
             state.connected = payload.connected;
             state.connecting = payload.connecting ?? false;
+        },
+        setResetting(state, { payload }: PayloadAction<boolean>) {
+            state.resetting = payload;
         },
         setConflict(state, { payload }: PayloadAction<boolean>) {
             state.conflict = payload;
@@ -561,6 +573,34 @@ export const toggleConnection =
         if (selectAtcmder(getState()).connected)
             await dispatch(disconnectSerial());
         else await dispatch(connectSerial());
+    };
+
+/* Resets the selected device over J-Link using nrfutil device. */
+export const resetDevice =
+    (): AppThunk<RootState, Promise<void>> => async (dispatch, getState) => {
+        const device = selectedDevice(getState());
+        if (!device?.traits?.jlink || !device.serialNumber) {
+            dispatch(
+                actions.setStatus(
+                    'Error: Selected device does not support J-Link reset'
+                )
+            );
+            return;
+        }
+        if (selectAtcmder(getState()).resetting) return;
+        dispatch(actions.setResetting(true));
+        dispatch(actions.setStatus('Resetting device via J-Link...'));
+        try {
+            await NrfutilDeviceLib.reset(device);
+            dispatch(actions.setStatus('Device reset via J-Link'));
+            appendInfo('--- Device reset (J-Link) ---');
+        } catch (e) {
+            const reason = (e as Error).message || String(e);
+            dispatch(actions.setStatus(`Reset failed: ${reason}`));
+            appendInfo(`--- Device reset failed: ${reason} ---`);
+        } finally {
+            dispatch(actions.setResetting(false));
+        }
     };
 
 /* Writes the line (ASCII + line ending) or the bytes (HEX) and echoes it into the terminal. */

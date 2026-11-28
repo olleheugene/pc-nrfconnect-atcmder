@@ -123,6 +123,14 @@ export const onRaw = (listener: RawListener) => {
         rawListeners.delete(listener);
     };
 };
+const scrollListeners = new Set<() => void>();
+export const onScrollToBottom = (listener: () => void) => {
+    scrollListeners.add(listener);
+    return () => {
+        scrollListeners.delete(listener);
+    };
+};
+export const scrollToBottom = () => scrollListeners.forEach(l => l());
 export const getRawBuffer = () => rawBuffer;
 export const clearRaw = () => {
     rawBuffer = '';

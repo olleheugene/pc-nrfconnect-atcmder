@@ -17,7 +17,13 @@ import {
 } from '@xterm/xterm';
 
 import { HIGHLIGHT_COLORS } from '../core/highlightColors';
-import { clearRaw, getRawBuffer, onRaw, write } from '../core/serial';
+import {
+    clearRaw,
+    getRawBuffer,
+    onRaw,
+    onScrollToBottom,
+    write,
+} from '../core/serial';
 import { appendTx } from '../core/terminalStore';
 import { actions, sendText } from './atcmderSlice';
 import { useAtcmder, useAtcmderDispatch } from './hooks';
@@ -55,6 +61,8 @@ export default () => {
     const [cmdLine, setCmdLine] = useState('');
     // Counts back from the newest history entry; -1 is the line being typed.
     const [historyPos, setHistoryPos] = useState(-1);
+    const autoScrollRef = useRef(options.autoScroll);
+    autoScrollRef.current = options.autoScroll;
     const lineModeRef = useRef(lineMode);
     lineModeRef.current = lineMode;
     // Every slot has its own colour; a line that matches several slots gets the first one's.
@@ -136,11 +144,16 @@ export default () => {
             scanned = t.registerMarker(0);
         };
         rescan.current = scan;
-        const out = (text: string) => t.write(text, () => scan(false));
+        const out = (text: string) =>
+            t.write(text, () => {
+                scan(false);
+                if (autoScrollRef.current) t.scrollToBottom();
+            });
         out(getRawBuffer());
         term.current = t;
         fit.current = f;
 
+        const offScroll = onScrollToBottom(() => t.scrollToBottom());
         const off = onRaw(text => {
             if (text === null) clearTerminal(t);
             else out(text);
@@ -213,6 +226,7 @@ export default () => {
             results.dispose();
             search.current = undefined;
             off();
+            offScroll();
             t.dispose();
             term.current = undefined;
             rescan.current = undefined;
