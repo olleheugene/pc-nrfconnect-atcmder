@@ -746,3 +746,11 @@ body.atcmder-resizing {
         min-width: 0;
     }
 }
+
+// `.tw-preflight svg` makes every svg in a button a block; this selector is more specific.
+.tw-preflight svg.atcmder-btn-icon {
+    display: inline-block;
+    flex: none;
+    vertical-align: -2px;
+    margin-right: 6px;
+}
