@@ -359,6 +359,21 @@ const slice = createSlice({
                 }
             });
         },
+        /* Moves the command of one slot to another position; the slots in between shift by one. */
+        moveSlot(
+            state,
+            { payload }: PayloadAction<{ from: number; to: number }>
+        ) {
+            const list = state.groups[state.currentGroup];
+            const { from, to } = payload;
+            if (from === to || !list[from] || !list[to]) return;
+            const [moved] = list.splice(from, 1);
+            list.splice(to, 0, moved);
+            list.forEach((item, n) => {
+                item.index = n;
+            });
+            state.targetSlot = to;
+        },
         setTargetSlot(state, { payload }: PayloadAction<number | undefined>) {
             state.targetSlot = payload;
         },

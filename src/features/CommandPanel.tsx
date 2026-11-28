@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-Nordic-4-Clause
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@nordicsemiconductor/pc-nrfconnect-shared';
 
 import { AT_COMMANDS } from '../core/atCatalog';
@@ -18,7 +19,37 @@ import { AT_DRAG_TYPE } from './dragType';
 import { useAtcmder, useAtcmderDispatch } from './hooks';
 
 /* `compact` is the slot view of the AT COMMANDS tab: just the checkbox and the command text. */
-const Row = ({ row, compact }: { row: number; compact: boolean }) => {
+interface SortState {
+    from: number;
+    target: number;
+    dy: number;
+    step: number;
+    settling: boolean;
+    /* The page button the pointer is over; holding it there turns the page. */
+    nav?: 'prev' | 'next';
+    /* Set once the drag has gone to another page: the slot is then shown as a floating copy. */
+    carry?: {
+        fromAbs: number;
+        text: string;
+        left: number;
+        top: number;
+        width: number;
+        height: number;
+        dropRow: number;
+    };
+}
+
+const Row = ({
+    row,
+    compact,
+    sort,
+    onSortStart,
+}: {
+    row: number;
+    compact: boolean;
+    sort?: SortState;
+    onSortStart?: (row: number, e: React.PointerEvent) => void;
+}) => {
     const dispatch = useAtcmderDispatch();
     const {
         groups,
@@ -92,10 +123,27 @@ const Row = ({ row, compact }: { row: number; compact: boolean }) => {
     // The slot view can show more rows than the list has until its page is created.
     if (!item) return null;
 
+    // While a slot is dragged, it follows the pointer and the slots it passes slide out of the way.
+    let shift = 0;
+    if (sort && !sort.carry) {
+        if (row === sort.from) shift = sort.dy;
+        else if (row > sort.from && row <= sort.target) shift = -sort.step;
+        else if (row < sort.from && row >= sort.target) shift = sort.step;
+    }
+
     return (
         <div
             {...drop}
+            style={sort ? { transform: `translateY(${shift}px)` } : undefined}
             className={`atcmder-cmd${
+                sort?.carry?.fromAbs === i ? ' atcmder-lifted' : ''
+            }${sort?.carry?.dropRow === row ? ' atcmder-drop' : ''}${
+                sort && !sort.carry && row === sort.from
+                    ? ` atcmder-dragging${
+                          sort.settling ? ' atcmder-settling' : ''
+                      }`
+                    : ''
+            }${
                 item.title.disabled ? ' atcmder-disabled' : ''
             }${!compact && item.checked ? ' atcmder-checked' : ''}${
                 targetSlot === i ? ' atcmder-target' : ''
@@ -103,9 +151,10 @@ const Row = ({ row, compact }: { row: number; compact: boolean }) => {
         >
             <span
                 className="atcmder-cmd-no"
+                onPointerDown={e => onSortStart?.(row, e)}
                 title={
                     compact
-                        ? 'Select this slot: the next AT command you pick goes here'
+                        ? 'Click to select this slot (the next AT command you pick goes here). Drag the number up or down to change the order.'
                         : 'Click the number to include / exclude this slot in the sequential send'
                 }
                 onClick={() =>
@@ -197,8 +246,16 @@ const Row = ({ row, compact }: { row: number; compact: boolean }) => {
     );
 };
 
+const DRAG_THRESHOLD = 4;
+const SETTLE_MS = 150;
+const FLIP_DELAY_MS = 500;
+const NAV_ZONE_WIDTH = 32;
+const FLIP_REPEAT_MS = 700;
+
 export default ({ compact = false }: { compact?: boolean }) => {
     const dispatch = useAtcmderDispatch();
+    const rowsEl = useRef<HTMLDivElement>(null);
+    const [sort, setSort] = useState<SortState>();
     const {
         groups,
         currentGroup,
@@ -213,6 +270,164 @@ export default ({ compact = false }: { compact?: boolean }) => {
     const current = compact ? atPage : page;
     const goto = (p: number) =>
         dispatch(compact ? actions.setAtPage(p) : actions.setPage(p));
+    const live = useRef({ current, pages, perPage });
+    live.current = { current, pages, perPage };
+
+    // Drag a slot by its number: it moves with the pointer, the others slide aside, and on release the
+    // list is reordered. Holding it over the page buttons turns the page; the slot is then carried as a
+    // floating copy and dropped on the row under the pointer.
+    const onSortStart = (row: number, e: React.PointerEvent) => {
+        const box = rowsEl.current;
+        const handle = e.currentTarget as HTMLElement;
+        if (e.button !== 0 || !box || sort) return;
+        const rows = Array.from(box.children) as HTMLElement[];
+        if (rows.length < 2) return;
+        const step = rows[1].offsetTop - rows[0].offsetTop;
+        const startY = e.clientY;
+        const startRect = rows[row].getBoundingClientRect();
+        const fromAbs = current * perPage + row;
+        const text = groups[currentGroup][fromAbs]?.title.text ?? '';
+        let state: SortState | undefined;
+        let carrying = false;
+        let nav: 'prev' | 'next' | undefined;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let x = e.clientX;
+        let y = e.clientY;
+
+        const stopTimer = () => {
+            if (timer) clearTimeout(timer);
+            timer = undefined;
+        };
+        const update = () => {
+            const raw = y - startY;
+            if (!state && !carrying && Math.abs(raw) < DRAG_THRESHOLD) return;
+            const hot = document
+                .elementFromPoint(x, y)
+                ?.closest('[data-sort-nav]')
+                ?.getAttribute('data-sort-nav') as 'prev' | 'next' | null;
+            if ((hot ?? undefined) !== nav) {
+                nav = hot ?? undefined;
+                stopTimer();
+                // eslint-disable-next-line @typescript-eslint/no-use-before-define
+                if (nav) timer = setTimeout(flip, FLIP_DELAY_MS);
+            }
+            if (carrying) {
+                const kids = Array.from(box.children) as HTMLElement[];
+                const first = kids[0].getBoundingClientRect();
+                state = {
+                    from: row,
+                    target: row,
+                    dy: 0,
+                    step,
+                    settling: false,
+                    nav,
+                    carry: {
+                        fromAbs,
+                        text,
+                        left: startRect.left,
+                        top: y - (startY - startRect.top),
+                        width: startRect.width,
+                        height: startRect.height,
+                        dropRow: Math.max(
+                            0,
+                            Math.min(
+                                kids.length - 1,
+                                Math.floor((y - first.top) / step)
+                            )
+                        ),
+                    },
+                };
+            } else {
+                const dy = Math.max(
+                    -row * step,
+                    Math.min((rows.length - 1 - row) * step, raw)
+                );
+                const target = Math.max(
+                    0,
+                    Math.min(rows.length - 1, row + Math.round(dy / step))
+                );
+                state = { from: row, target, dy, step, settling: false, nav };
+            }
+            setSort(state);
+        };
+        const flip = () => {
+            const { current: cur, pages: n } = live.current;
+            const p = cur + (nav === 'next' ? 1 : -1);
+            // Holding on the last page's next button adds a page (like + Page) and goes there.
+            if (p < 0 || (p >= n && !compact)) return;
+            carrying = true;
+            live.current.current = p;
+            live.current.pages = Math.max(n, p + 1);
+            goto(p);
+            update();
+            timer = setTimeout(flip, FLIP_REPEAT_MS);
+        };
+        const move = (ev: PointerEvent) => {
+            x = ev.clientX;
+            y = ev.clientY;
+            update();
+        };
+        const end = (ev: PointerEvent) => {
+            handle.removeEventListener('pointermove', move);
+            handle.removeEventListener('pointerup', end);
+            handle.removeEventListener('pointercancel', end);
+            handle.releasePointerCapture(ev.pointerId);
+            stopTimer();
+            if (!state) return;
+            // The click that follows a drag must not select the slot.
+            const stop = (c: Event) => c.stopPropagation();
+            handle.addEventListener('click', stop, { capture: true });
+            setTimeout(
+                () => handle.removeEventListener('click', stop, true),
+                0
+            );
+            const done = state;
+            const cancelled = ev.type === 'pointercancel';
+            if (done.carry) {
+                // Dropped on a row of the page that is shown now; anywhere else cancels.
+                const r = box.getBoundingClientRect();
+                const inside =
+                    ev.clientX >= r.left - 8 &&
+                    ev.clientX <= r.right + 8 &&
+                    ev.clientY >= r.top &&
+                    ev.clientY <= r.bottom;
+                if (!cancelled && inside)
+                    dispatch(
+                        actions.moveSlot({
+                            from: done.carry.fromAbs,
+                            to:
+                                live.current.current * perPage +
+                                done.carry.dropRow,
+                        })
+                    );
+                setSort(undefined);
+                return;
+            }
+            const base = current * perPage;
+            const target = cancelled ? done.from : done.target;
+            setSort({
+                ...done,
+                target,
+                dy: (target - done.from) * step,
+                settling: true,
+                nav: undefined,
+            });
+            setTimeout(() => {
+                if (target !== done.from)
+                    dispatch(
+                        actions.moveSlot({
+                            from: base + done.from,
+                            to: base + target,
+                        })
+                    );
+                setSort(undefined);
+            }, SETTLE_MS);
+        };
+        handle.setPointerCapture(e.pointerId);
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', end);
+        handle.addEventListener('pointercancel', end);
+    };
 
     // Makes sure the entries behind the slots exist (the list is stored in pages of 10).
     useEffect(() => {
@@ -226,34 +441,53 @@ export default ({ compact = false }: { compact?: boolean }) => {
                 <div className="atcmder-spacer" />
             </div>
 
-            <div className="atcmder-rows">
+            <div
+                ref={rowsEl}
+                className={`atcmder-rows${sort ? ' atcmder-sorting' : ''}`}
+            >
                 {Array.from({ length: perPage }, (_, r) => (
                     // Rows are positional: the key keeps one input per row across pages.
-                    // eslint-disable-next-line react/no-array-index-key
-                    <Row key={r} row={r} compact={compact} />
+                    <Row
+                        // eslint-disable-next-line react/no-array-index-key
+                        key={r}
+                        row={r}
+                        compact={compact}
+                        sort={sort}
+                        onSortStart={compact ? onSortStart : undefined}
+                    />
                 ))}
             </div>
 
             <div className="atcmder-toolbar">
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={current === 0}
-                    onClick={() => goto(current - 1)}
+                <span
+                    data-sort-nav="prev"
+                    className={sort?.nav === 'prev' ? 'atcmder-nav-hot' : ''}
                 >
-                    ‹
-                </Button>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={current === 0}
+                        onClick={() => goto(current - 1)}
+                    >
+                        ‹
+                    </Button>
+                </span>
                 <span>
                     Page {current + 1} / {pages}
                 </span>
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={current >= pages - 1}
-                    onClick={() => goto(current + 1)}
+                <span
+                    data-sort-nav="next"
+                    className={sort?.nav === 'next' ? 'atcmder-nav-hot' : ''}
                 >
-                    ›
-                </Button>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={current >= pages - 1}
+                        onClick={() => goto(current + 1)}
+                    >
+                        ›
+                    </Button>
+                </span>
                 <Button
                     variant="secondary"
                     size="sm"
@@ -288,6 +522,64 @@ export default ({ compact = false }: { compact?: boolean }) => {
                     </Button>
                 )}
             </div>
+            {sort &&
+                rowsEl.current &&
+                createPortal(
+                    <>
+                        {[
+                            ...(current > 0 ? (['prev'] as const) : []),
+                            'next' as const,
+                        ].map(dir => {
+                            const r = rowsEl.current!.getBoundingClientRect();
+                            return (
+                                <div
+                                    key={dir}
+                                    data-sort-nav={dir}
+                                    title={
+                                        dir === 'prev'
+                                            ? 'Hold here to go to the previous page'
+                                            : 'Hold here to go to the next page (a new page is added after the last one)'
+                                    }
+                                    className={`atcmder-nav-zone${
+                                        sort.nav === dir
+                                            ? ' atcmder-nav-hot'
+                                            : ''
+                                    }`}
+                                    style={{
+                                        left:
+                                            dir === 'prev'
+                                                ? r.left
+                                                : r.right - NAV_ZONE_WIDTH,
+                                        top: r.top,
+                                        height: r.height,
+                                        width: NAV_ZONE_WIDTH,
+                                    }}
+                                >
+                                    {dir === 'prev' ? '‹' : '›'}
+                                </div>
+                            );
+                        })}
+                    </>,
+                    document.body
+                )}
+            {sort?.carry &&
+                createPortal(
+                    <div
+                        className="atcmder-ghost"
+                        style={{
+                            left: sort.carry.left,
+                            top: sort.carry.top,
+                            width: sort.carry.width,
+                            height: sort.carry.height,
+                        }}
+                    >
+                        <span className="atcmder-cmd-no">
+                            {sort.carry.fromAbs + 1}
+                        </span>
+                        <span className="atcmder-mono">{sort.carry.text}</span>
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 };

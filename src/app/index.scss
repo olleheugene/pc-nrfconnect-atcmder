@@ -754,3 +754,71 @@ body.atcmder-resizing {
     vertical-align: -2px;
     margin-right: 6px;
 }
+
+// The number of a slot in the AT COMMANDS tab is the handle to drag the slot to another position.
+.atcmder-slots .atcmder-cmd-no {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.atcmder-sorting {
+    user-select: none;
+}
+.atcmder-sorting .atcmder-cmd {
+    transition: transform 0.15s ease;
+}
+.atcmder-sorting .atcmder-cmd.atcmder-dragging {
+    transition: none;
+    position: relative;
+    z-index: 2;
+    cursor: grabbing;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.atcmder-sorting .atcmder-cmd.atcmder-dragging.atcmder-settling {
+    transition: transform 0.15s ease;
+}
+
+// A slot carried to another page while the page buttons are held.
+.atcmder-ghost {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #0090d7;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.atcmder-cmd.atcmder-lifted {
+    opacity: 0.35;
+}
+.atcmder-nav-hot button {
+    background: #cfe9f7;
+    outline: 2px solid #0090d7;
+}
+
+// Page turn zones at the left / right edge of the slot list while a slot is dragged.
+.atcmder-nav-zone {
+    position: fixed;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    font-size: 28px;
+    line-height: 1;
+    color: #0090d7;
+    background: rgba(0, 144, 215, 0.14);
+    border: 1px dashed #0090d7;
+}
+.atcmder-nav-zone.atcmder-nav-hot {
+    color: #fff;
+    background: rgba(0, 144, 215, 0.6);
+}
