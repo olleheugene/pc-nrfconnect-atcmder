@@ -756,7 +756,7 @@ body.atcmder-resizing {
 }
 
 // The number of a slot in the AT COMMANDS tab is the handle to drag the slot to another position.
-.atcmder-slots .atcmder-cmd-no {
+.atcmder-cmd-no {
     cursor: grab;
     touch-action: none;
     user-select: none;

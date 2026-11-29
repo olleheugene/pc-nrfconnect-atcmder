@@ -1,3 +1,10 @@
+## 1.2.0
+
+-   DFU tab: MCUboot serial recovery through `nrfutil mcu-manager`. Upload a .bin, .hex or multi-image .zip, read the image list, reset the device. The target is an image number or a slot (direct upload); the terminal connection is closed during the operation and restored afterwards.
+-   Terminal group: **Stream File** sends a file to the device, **Scroll to bottom** has a new icon.
+-   Slots of the TERMINAL and AT COMMANDS tabs can be reordered by dragging their number; holding a slot on the page buttons turns the page.
+-   Reset device (J-Link) works with newer boards: nrfutil device 2.19.3 is required.
+
 ## 1.1.0
 
 -   AT COMMANDS tab: command lists per device family (nRF9160, nRF91x1, nRF93M1, nRF5x Series), automatic family selection, groups with counts, word search in commands and descriptions, and AT commands fetched from the Nordic technical documentation at start-up with an offline cache.

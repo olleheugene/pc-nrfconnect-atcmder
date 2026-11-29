@@ -279,7 +279,7 @@ export default ({ compact = false }: { compact?: boolean }) => {
     const onSortStart = (row: number, e: React.PointerEvent) => {
         const box = rowsEl.current;
         const handle = e.currentTarget as HTMLElement;
-        if (e.button !== 0 || !box || sort) return;
+        if (e.button !== 0 || !box || sort || sequenceRunning) return;
         const rows = Array.from(box.children) as HTMLElement[];
         if (rows.length < 2) return;
         const step = rows[1].offsetTop - rows[0].offsetTop;
@@ -354,11 +354,12 @@ export default ({ compact = false }: { compact?: boolean }) => {
             const { current: cur, pages: n } = live.current;
             const p = cur + (nav === 'next' ? 1 : -1);
             // Holding on the last page's next button adds a page (like + Page) and goes there.
-            if (p < 0 || (p >= n && !compact)) return;
+            if (p < 0) return;
             carrying = true;
             live.current.current = p;
             live.current.pages = Math.max(n, p + 1);
-            goto(p);
+            if (p >= n && !compact) dispatch(actions.addPage());
+            else goto(p);
             update();
             timer = setTimeout(flip, FLIP_REPEAT_MS);
         };
@@ -453,7 +454,7 @@ export default ({ compact = false }: { compact?: boolean }) => {
                         row={r}
                         compact={compact}
                         sort={sort}
-                        onSortStart={compact ? onSortStart : undefined}
+                        onSortStart={onSortStart}
                     />
                 ))}
             </div>
