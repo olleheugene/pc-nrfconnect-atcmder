@@ -173,6 +173,18 @@ const detach = () => {
     detachHandlers = [];
 };
 
+/* While set, received bytes go here instead of the terminal (used by the DFU tab). */
+let rawTap: ((chunk: Uint8Array) => void) | undefined;
+export const setRawTap = (tap: ((chunk: Uint8Array) => void) | undefined) => {
+    rawTap = tap;
+};
+
+/* Writes bytes without showing anything in the terminal. */
+export const writeBytes = async (data: Buffer) => {
+    if (!handle || closed) throw new Error('Not connected to a serial port');
+    await handle.write(data);
+};
+
 /* Takes over a port that is open: used after `connect` and by ConflictingSettingsDialog. */
 export const attach = async (
     port: SharedSerialPort,
@@ -189,6 +201,11 @@ export const attach = async (
     detachHandlers.push(
         port.onData(chunk => {
             if (handle !== port) return;
+            // A binary transfer (DFU) takes the data instead of the terminal.
+            if (rawTap) {
+                rawTap(chunk);
+                return;
+            }
             const text = decoder.write(Buffer.from(chunk));
             publishRaw(text);
             feedRx(text);

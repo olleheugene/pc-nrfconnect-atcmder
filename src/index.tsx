@@ -17,6 +17,7 @@ import AtCatalog from './features/AtCatalog';
 import CommandPanel from './features/CommandPanel';
 import { refreshDocsCatalog } from './core/docsCatalog';
 import Highlight from './features/Highlight';
+import Dfu from './features/Dfu';
 import Help from './features/Help';
 import { useAtcmder, useAtcmderDispatch } from './features/hooks';
 import SequenceChart from './features/SequenceChart';
@@ -143,6 +144,7 @@ render(
             { name: 'AT COMMANDS', Main: AtCatalog },
             { name: 'HIGHLIGHT', Main: Highlight },
             { name: 'SEQUENCE CHART', Main: SequenceChart },
+            { name: 'DFU', Main: Dfu },
             { name: 'HELP', Main: Help },
         ]}
     />

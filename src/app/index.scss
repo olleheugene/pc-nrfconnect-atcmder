@@ -822,3 +822,51 @@ body.atcmder-resizing {
     color: #fff;
     background: rgba(0, 144, 215, 0.6);
 }
+
+// DFU tab
+.atcmder-dfu {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+    .atcmder-help {
+        height: auto;
+        flex: none;
+    }
+}
+.atcmder-dfu-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+}
+.atcmder-dfu-progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+.atcmder-dfu-bar {
+    flex: 1;
+    max-width: 420px;
+    height: 10px;
+    background: #dbe3ea;
+    border-radius: 5px;
+    overflow: hidden;
+    > div {
+        height: 100%;
+        background: #0090d7;
+        transition: width 0.1s linear;
+    }
+}
+.atcmder-dfu .atcmder-dfu-log {
+    flex: 1;
+    min-height: 120px;
+    pre {
+        margin: 0;
+        white-space: pre-wrap;
+    }
+}
