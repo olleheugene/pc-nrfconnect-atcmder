@@ -5,34 +5,50 @@
 import { useEffect, useState } from 'react';
 
 import {
-    echo,
     type ImageSlot,
     listImages,
     resetDevice,
+    type SerialTarget,
     uploadImage,
 } from './dfu';
 
 export interface DfuState {
     filePath?: string;
     fileName?: string;
-    image?: Buffer;
+    size: number;
+    /* What the number of the upload request means: an MCUboot image, or a slot (direct upload). */
+    targetMode: 'image' | 'slot';
     imageIndex: number;
+    /* Slot chosen in slot mode: the position in the image list, starting at 0. */
+    slotIndex: number;
     resetAfter: boolean;
     busy: boolean;
-    sent: number;
-    total: number;
+    percent: number;
     startedAt?: number;
     images?: ImageSlot[];
     log: string[];
 }
 
+const OPTIONS_KEY = 'atcmder.dfu.v1';
+const savedOptions = (): Partial<DfuState> => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? 'null');
+        return saved && typeof saved === 'object' ? saved : {};
+    } catch {
+        return {};
+    }
+};
+
 let state: DfuState = {
+    targetMode: 'image',
     imageIndex: 0,
+    slotIndex: 0,
     resetAfter: true,
     busy: false,
-    sent: 0,
-    total: 0,
+    size: 0,
+    percent: 0,
     log: [],
+    ...savedOptions(),
 };
 const listeners = new Set<() => void>();
 let abort: AbortController | undefined;
@@ -60,74 +76,124 @@ export const useDfu = () => {
 };
 
 export const setDfuOptions = (
-    changes: Partial<Pick<DfuState, 'imageIndex' | 'resetAfter'>>
-) => set(changes);
+    changes: Partial<
+        Pick<
+            DfuState,
+            'targetMode' | 'imageIndex' | 'slotIndex' | 'resetAfter'
+        >
+    >
+) => {
+    set(changes);
+    try {
+        const { targetMode, imageIndex, slotIndex, resetAfter } = state;
+        localStorage.setItem(
+            OPTIONS_KEY,
+            JSON.stringify({ targetMode, imageIndex, slotIndex, resetAfter })
+        );
+    } catch {
+        // best effort
+    }
+};
 
-export const setImageFile = (filePath: string, image: Buffer) =>
+/* The number the upload request carries: the image, or in slot mode the slot counted from 1. */
+export const uploadNumber = (s: DfuState) =>
+    s.targetMode === 'slot' ? s.slotIndex + 1 : s.imageIndex;
+
+export const setImageFile = (filePath: string, size: number) =>
     set({
         filePath,
         fileName: filePath.split(/[\\/]/).pop(),
-        image,
-        sent: 0,
-        total: image.length,
+        size,
+        percent: 0,
         startedAt: undefined,
     });
 
 export const clearDfuLog = () => set({ log: [] });
 
-const run = async (what: string, job: () => Promise<void>) => {
+/*
+ * Everything here needs the serial port for itself: `release` closes the terminal's connection (and
+ * says whether there was one) and `restore` opens it again afterwards. A device that was reset
+ * shows up again later, so the connection is then left to the user.
+ */
+interface Job {
+    target: SerialTarget;
+    release: () => Promise<boolean>;
+    restore: () => Promise<void>;
+}
+
+const run = async (
+    what: string,
+    job: Job,
+    work: (markReset: () => void) => Promise<void>
+) => {
     if (state.busy) return;
     set({ busy: true });
     log(what);
+    let wasConnected = false;
+    let reset = false;
     try {
-        await job();
+        wasConnected = await job.release();
+        await work(() => {
+            reset = true;
+        });
     } catch (e) {
         log(`Failed: ${(e as Error).message}`);
     } finally {
+        if (wasConnected) {
+            if (reset)
+                log('The device restarted: connect to the port again.');
+            else
+                try {
+                    await job.restore();
+                    log('The serial connection was restored');
+                } catch (e) {
+                    log(`Could not reconnect: ${(e as Error).message}`);
+                }
+        }
         set({ busy: false });
         abort = undefined;
     }
 };
 
-export const readImages = () =>
-    run('Reading the image list...', async () => {
-        const images = await listImages();
+export const readImages = (job: Job) =>
+    run('Reading the image list...', job, async () => {
+        const { images, raw } = await listImages(job.target);
         set({ images });
-        log(
-            images.length
-                ? `${images.length} image slot(s) reported`
-                : 'The device reported no images'
-        );
+        if (images.length) log(`${images.length} image slot(s) reported`);
+        else log(`No images found in the answer: ${raw}`);
     });
 
-export const testConnection = () =>
-    run('Sending an echo request...', async () => {
-        const answer = await echo('ATCMDer');
-        log(`The device answered: "${answer}"`);
+export const resetViaSmp = (job: Job) =>
+    run('Resetting the device...', job, async markReset => {
+        await resetDevice(job.target);
+        markReset();
+        log('The device was reset');
     });
 
-export const resetViaSmp = () =>
-    run('Resetting the device...', async () => {
-        await resetDevice();
-        log('Reset request sent');
-    });
-
-export const startUpload = () =>
-    run('Uploading the image...', async () => {
-        const { image, resetAfter, imageIndex } = state;
-        if (!image) throw new Error('Select an image file first');
+export const startUpload = (job: Job) =>
+    run('Uploading the image...', job, async markReset => {
+        const { filePath, resetAfter } = state;
+        const imageNumber = uploadNumber(state);
+        if (!filePath) throw new Error('Select an image file first');
         abort = new AbortController();
-        set({ sent: 0, total: image.length, startedAt: Date.now() });
-        const sha = await uploadImage(image, {
-            imageIndex,
-            signal: abort.signal,
-            onProgress: (sent, total) => set({ sent, total }),
+        set({ percent: 0, startedAt: Date.now() });
+        log(
+            state.targetMode === 'slot'
+                ? `Target: slot ${state.slotIndex} (request number ${imageNumber})`
+                : `Target: image ${imageNumber}`
+        );
+        await uploadImage(job.target, filePath, {
+            imageNumber,
+            controller: abort,
+            onProgress: percent => set({ percent: Math.floor(percent) }),
         });
-        log(`Upload finished (SHA-256 ${sha.slice(0, 16)}...)`);
+        set({ percent: 100 });
+        log('Upload finished');
         if (resetAfter) {
             log('Resetting the device...');
-            await resetDevice();
-            log('Reset request sent');
+            await resetDevice(job.target);
+            markReset();
+            log('The device was reset');
         }
     });
 

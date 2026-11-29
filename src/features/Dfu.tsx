@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: LicenseRef-Nordic-4-Clause
  */
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { dialog, getCurrentWindow } from '@electron/remote';
 import { Button, Toggle } from '@nordicsemiconductor/pc-nrfconnect-shared';
 import fs from 'fs';
@@ -14,20 +14,48 @@ import {
     setDfuOptions,
     setImageFile,
     startUpload,
-    testConnection,
     useDfu,
 } from '../core/dfuStore';
-import { useAtcmder } from './hooks';
+import { connectSerial, disconnectSerial } from './atcmderSlice';
+import { useAtcmder, useAtcmderDispatch } from './hooks';
 
 const kib = (n: number) => `${(n / 1024).toFixed(1)} KiB`;
 
-/* MCUboot serial recovery (MCUmgr over the serial port): upload a new application image. */
+/* MCUboot serial recovery through `nrfutil mcu-manager`: upload a new application image. */
 export default () => {
+    const dispatch = useAtcmderDispatch();
     const { connected, settings } = useAtcmder();
     const dfu = useDfu();
-    const { busy, image, sent, total, startedAt } = dfu;
-    const percent = total ? Math.floor((sent / total) * 100) : 0;
+    const { busy, size, percent, startedAt } = dfu;
+    // Like the terminal, the DFU operations need the connection made in the side panel.
+    const ready = connected;
     const seconds = startedAt ? (Date.now() - startedAt) / 1000 : 0;
+    // The log follows the newest line.
+    const logEl = useRef<HTMLPreElement>(null);
+    useEffect(() => {
+        const el = logEl.current;
+        if (el) el.scrollTop = el.scrollHeight;
+    }, [dfu.log]);
+    const sent = (size * percent) / 100;
+    // In slot mode the list the device reported decides how many slots there are.
+    const slots = dfu.images?.length ? dfu.images.length : 4;
+    // nrfutil opens the port itself, so the terminal's connection is closed first and, unless the
+    // device was reset, opened again afterwards.
+    const job = () => ({
+        target: { port: settings.port, baudRate: settings.baudRate },
+        release: async () => {
+            if (!connected) return false;
+            await dispatch(disconnectSerial());
+            return true;
+        },
+        restore: async () => {
+            // Give nrfutil a moment to let go of the port.
+            await new Promise(resolve => {
+                setTimeout(resolve, 500);
+            });
+            await dispatch(connectSerial());
+        },
+    });
 
     const choose = async () => {
         const { canceled, filePaths } = await dialog.showOpenDialog(
@@ -35,14 +63,17 @@ export default () => {
             {
                 title: 'Select the firmware image',
                 filters: [
-                    { name: 'Signed image', extensions: ['bin'] },
+                    {
+                        name: 'Firmware (.bin, .hex, .zip)',
+                        extensions: ['bin', 'hex', 'zip'],
+                    },
                     { name: 'All files', extensions: ['*'] },
                 ],
                 properties: ['openFile'],
             }
         );
         if (canceled || !filePaths[0]) return;
-        setImageFile(filePaths[0], fs.readFileSync(filePaths[0]));
+        setImageFile(filePaths[0], fs.statSync(filePaths[0]).size);
     };
 
     return (
@@ -50,28 +81,24 @@ export default () => {
             <div className="atcmder-help">
                 <h4>DFU - MCUboot serial recovery</h4>
                 <p>
-                    Uploads a signed application image (<code>.bin</code>, for
-                    example <code>app_update.bin</code>) to a device that runs
-                    MCUboot in serial recovery mode, using MCUmgr over the
-                    serial port.
+                    Uploads an application image to a device in MCUboot serial
+                    recovery mode.
                 </p>
                 <ol>
                     <li>
-                        Put the device in serial recovery mode (usually by
-                        holding the recovery button while resetting it).
+                        Put the device in serial recovery mode (usually hold the
+                        recovery button while resetting it).
                     </li>
                     <li>
-                        Select its port in the side panel and use the baud rate
-                        MCUboot is built with (115200 by default), then{' '}
-                        <em>Connect to port</em>. The terminal shows nothing
-                        while a DFU operation is running.
+                        Select the device and its serial port in the side
+                        panel and press Connect to port.
                     </li>
                     <li>Select the image file and press Upload.</li>
                 </ol>
                 <p>
-                    {connected
-                        ? `Connected to ${settings.port} @ ${settings.baudRate} bps`
-                        : 'Not connected: connect to the serial port first.'}
+                    {ready
+                        ? `Port: ${settings.port} @ ${settings.baudRate} bps`
+                        : 'Not connected: connect to the port in the side panel.'}
                 </p>
             </div>
 
@@ -88,33 +115,78 @@ export default () => {
                     </Button>
                     <span className="atcmder-mono">
                         {dfu.fileName
-                            ? `${dfu.fileName} (${kib(image?.length ?? 0)})`
+                            ? `${dfu.fileName} (${kib(size)})`
                             : 'No file selected'}
                     </span>
                 </div>
                 <div className="atcmder-dfu-row">
                     <label
-                        htmlFor="atcmder-dfu-index"
-                        title="The number sent as 'image' in the upload request. Normally it is the MCUboot image number (each image has a primary and a secondary slot); in an MCUboot built with CONFIG_BOOT_SERIAL_DIRECT_IMAGE_UPLOAD it selects the slot directly. Check the MCUboot configuration of your project."
+                        htmlFor="atcmder-dfu-mode"
+                        title="Image number: the number is the MCUboot image. Slot: the number selects the slot directly (MCUboot built with CONFIG_BOOT_SERIAL_DIRECT_IMAGE_UPLOAD)."
                     >
-                        Image / slot number
+                        Target
                     </label>
                     <select
-                        id="atcmder-dfu-index"
-                        value={dfu.imageIndex}
+                        id="atcmder-dfu-mode"
+                        value={dfu.targetMode}
                         disabled={busy}
                         onChange={e =>
                             setDfuOptions({
-                                imageIndex: Number(e.target.value),
+                                targetMode: e.target.value as 'image' | 'slot',
                             })
                         }
                     >
-                        {[0, 1, 2, 3, 4, 5, 6, 7].map(n => (
-                            <option key={n} value={n}>
-                                {n}
-                            </option>
-                        ))}
+                        <option value="image">Image number</option>
+                        <option value="slot">Slot</option>
                     </select>
+                    {dfu.targetMode === 'image' ? (
+                        <input
+                            type="number"
+                            className="form-control form-control-sm atcmder-dfu-number"
+                            min={0}
+                            max={15}
+                            step={1}
+                            value={dfu.imageIndex}
+                            disabled={busy}
+                            onChange={e =>
+                                setDfuOptions({
+                                    imageIndex: Math.max(
+                                        0,
+                                        Math.min(
+                                            15,
+                                            Math.floor(
+                                                Number(e.target.value)
+                                            ) || 0
+                                        )
+                                    ),
+                                })
+                            }
+                        />
+                    ) : (
+                        <select
+                            value={Math.min(dfu.slotIndex, slots - 1)}
+                            disabled={busy}
+                            title="The slots the device reported; read the image list first to see them"
+                            onChange={e =>
+                                setDfuOptions({
+                                    slotIndex: Number(e.target.value),
+                                })
+                            }
+                        >
+                            {Array.from({ length: slots }, (_, n) => (
+                                <option key={n} value={n}>
+                                    {`Slot ${n}${
+                                        dfu.images?.[n]
+                                            ? ` (${dfu.images[n].hash.slice(
+                                                  0,
+                                                  8
+                                              )})`
+                                            : ''
+                                    }`}
+                                </option>
+                            ))}
+                        </select>
+                    )}
                     <Toggle
                         label="Reset when done"
                         isToggled={dfu.resetAfter}
@@ -122,7 +194,7 @@ export default () => {
                     />
                 </div>
                 <div className="atcmder-dfu-row">
-                    {busy && startedAt && dfu.sent < dfu.total ? (
+                    {busy && startedAt && percent < 100 ? (
                         <Button
                             variant="danger"
                             size="sm"
@@ -134,8 +206,8 @@ export default () => {
                         <Button
                             variant="primary"
                             size="sm"
-                            disabled={!connected || !image || busy}
-                            onClick={startUpload}
+                            disabled={!ready || !dfu.filePath || busy}
+                            onClick={() => startUpload(job())}
                         >
                             Upload
                         </Button>
@@ -143,36 +215,28 @@ export default () => {
                     <Button
                         variant="secondary"
                         size="sm"
-                        disabled={!connected || busy}
-                        onClick={readImages}
+                        disabled={!ready || busy}
+                        onClick={() => readImages(job())}
                     >
                         Read image list
                     </Button>
                     <Button
                         variant="secondary"
                         size="sm"
-                        disabled={!connected || busy}
-                        onClick={testConnection}
-                    >
-                        Echo test
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={!connected || busy}
-                        title="Ask the device to reset (leaves serial recovery mode)"
-                        onClick={resetViaSmp}
+                        disabled={!ready || busy}
+                        title="Reset the device (leaves serial recovery mode)"
+                        onClick={() => resetViaSmp(job())}
                     >
                         Reset device
                     </Button>
                 </div>
-                {total > 0 && (
+                {(busy || percent > 0) && size > 0 && (
                     <div className="atcmder-dfu-progress">
                         <div className="atcmder-dfu-bar">
                             <div style={{ width: `${percent}%` }} />
                         </div>
                         <span>
-                            {percent}% ({kib(sent)} / {kib(total)}
+                            {percent}% ({kib(sent)} / {kib(size)}
                             {seconds > 0 && sent > 0
                                 ? `, ${(sent / 1024 / seconds).toFixed(1)} KiB/s`
                                 : ''}
@@ -238,7 +302,7 @@ export default () => {
                         ✕
                     </button>
                 </h4>
-                <pre className="atcmder-mono">{dfu.log.join('\n')}</pre>
+                <pre ref={logEl} className="atcmder-mono">{dfu.log.join('\n')}</pre>
             </div>
         </div>
     );

@@ -17,6 +17,9 @@
         "nrfutil": {
             "device": [
                 "2.19.3"
+            ],
+            "mcu-manager": [
+                "0.12.3"
             ]
         },
         "html": "dist/index.html"

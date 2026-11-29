@@ -842,6 +842,26 @@ body.atcmder-resizing {
     align-items: center;
     gap: 8px;
     margin: 6px 0;
+
+    // Bootstrap gives every label a bottom margin, which pushes the text above the controls.
+    label {
+        margin: 0;
+    }
+    select {
+        height: 24px;
+    }
+    // Keep some distance from the previous control and centre the text on the switch.
+    .toggle {
+        margin-left: 24px;
+        flex-direction: row;
+        align-items: center;
+    }
+    .toggle label {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
 }
 .atcmder-dfu-progress {
     display: flex;
@@ -864,9 +884,23 @@ body.atcmder-resizing {
 }
 .atcmder-dfu .atcmder-dfu-log {
     flex: 1;
-    min-height: 120px;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
     pre {
+        flex: 1;
+        min-height: 0;
         margin: 0;
+        overflow: auto;
         white-space: pre-wrap;
     }
+}
+
+.atcmder-dfu-number {
+    width: 64px;
+}
+
+.atcmder-dfu-port {
+    min-width: 260px;
+    max-width: 100%;
 }

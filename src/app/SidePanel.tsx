@@ -44,6 +44,8 @@ import {
     persist,
     resetDevice,
     saveGroupToFile,
+    stopStream,
+    streamFile,
     toggleConnection,
 } from '../features/atcmderSlice';
 import { useAtcmder, useAtcmderDispatch } from '../features/hooks';
@@ -279,6 +281,14 @@ export default () => {
             }
         );
         if (!canceled && filePath) dispatch(saveGroupToFile(filePath));
+    };
+
+    const chooseAndStream = async () => {
+        const { canceled, filePaths } = await dialog.showOpenDialog(
+            getCurrentWindow(),
+            { title: 'Select the file to send', properties: ['openFile'] }
+        );
+        if (!canceled && filePaths[0]) dispatch(streamFile(filePaths[0]));
     };
 
     const saveToFile = async () => {
@@ -535,7 +545,7 @@ export default () => {
                         strokeLinejoin="round"
                         aria-hidden="true"
                     >
-                        <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10" />
+                        <path d="M4 2.5 8 6l4-3.5M4 7l4 3.5L12 7M3 14h10" />
                     </svg>
                     Scroll to bottom
                 </Button>
@@ -553,6 +563,30 @@ export default () => {
                 >
                     Save terminal log
                 </Button>
+                {state.streaming ? (
+                    <Button
+                        variant="danger"
+                        className="tw-w-full"
+                        onClick={() => stopStream()}
+                    >
+                        Stop streaming (
+                        {Math.floor(
+                            (state.streaming.sent / state.streaming.total) *
+                                100
+                        )}
+                        %)
+                    </Button>
+                ) : (
+                    <Button
+                        variant="secondary"
+                        className="tw-w-full"
+                        disabled={!state.connected || state.sequenceRunning}
+                        title="Send a file to the device as it is, up to its last byte"
+                        onClick={chooseAndStream}
+                    >
+                        Stream File
+                    </Button>
+                )}
             </Group>
         </SidePanel>
     );

@@ -87,6 +87,8 @@ export interface AtcmderState {
     targetSlot?: number;
     sequenceRunning: boolean;
     sequenceStep?: { current: number; total: number };
+    /* Set while a file is streamed to the device (bytes sent / bytes in the file). Not persisted. */
+    streaming?: { sent: number; total: number };
     history: string[];
     /* AT commands the user added to the AT COMMANDS list. */
     customCommands: CustomCommand[];
@@ -447,6 +449,12 @@ const slice = createSlice({
             state.sequenceRunning = payload.running;
             state.sequenceStep = payload.step;
         },
+        setStreaming(
+            state,
+            { payload }: PayloadAction<{ sent: number; total: number } | undefined>
+        ) {
+            state.streaming = payload;
+        },
         pushHistory(state, { payload }: PayloadAction<string>) {
             state.history = [
                 ...state.history.filter(h => h !== payload),
@@ -490,6 +498,7 @@ const onPortClosed =
             )
         );
         if (selectAtcmder(getState()).sequenceRunning) stopSequence();
+        stopStream();
     };
 
 /* Used by ConflictingSettingsDialog once it has opened the port with overwritten settings. */
@@ -573,6 +582,7 @@ export const connectSerial =
 export const disconnectSerial =
     (): AppThunk<RootState, Promise<void>> => async dispatch => {
         stopSequence();
+        stopStream();
         try {
             await serial.disconnect();
         } catch {
@@ -688,6 +698,74 @@ export const toggleHexMode =
                   },
               };
         dispatch(actions.updateItem({ index: i, changes: next }));
+    };
+
+let streamAbort: AbortController | undefined;
+
+export const stopStream = () => streamAbort?.abort();
+
+const STREAM_CHUNK = 256;
+const STREAM_REPORT_MS = 100;
+
+/*
+ * Sends a file to the device as it is, from the first to the last byte. The data is written in small
+ * pieces at the pace of the baud rate, so that the device (and the port's buffer) is not flooded.
+ */
+export const streamFile =
+    (filePath: string): AppThunk<RootState, Promise<void>> =>
+    async (dispatch, getState) => {
+        const s = selectAtcmder(getState());
+        if (!serial.isOpen()) {
+            dispatch(actions.setStatus('Error: Not connected to serial port'));
+            return;
+        }
+        if (s.streaming || streamAbort) return;
+        const name = filePath.split(/[\\/]/).pop() ?? filePath;
+        const abort = new AbortController();
+        streamAbort = abort;
+        try {
+            const data = await fs.promises.readFile(filePath);
+            const total = data.length;
+            // A byte takes about 11 bit times with start, stop and parity bit.
+            const msPerByte = (11 * 1000) / s.settings.baudRate;
+            appendInfo(`--- Streaming ${name} (${total} bytes) ---`);
+            dispatch(actions.setStreaming({ sent: 0, total }));
+            dispatch(actions.setStatus(`Streaming ${name}...`));
+            const began = Date.now();
+            let reported = 0;
+            let sent = 0;
+            while (sent < total && !abort.signal.aborted) {
+                const chunk = data.subarray(sent, sent + STREAM_CHUNK);
+                // eslint-disable-next-line no-await-in-loop
+                await serial.writeRaw(chunk);
+                sent += chunk.length;
+                const due = began + sent * msPerByte - Date.now();
+                if (due > 0)
+                    // eslint-disable-next-line no-await-in-loop
+                    await wait(due, abort.signal);
+                if (Date.now() - reported >= STREAM_REPORT_MS || sent === total) {
+                    reported = Date.now();
+                    dispatch(actions.setStreaming({ sent, total }));
+                }
+            }
+            const seconds = ((Date.now() - began) / 1000).toFixed(1);
+            if (sent < total) {
+                appendInfo(
+                    `--- Streaming stopped after ${sent} of ${total} bytes ---`
+                );
+                dispatch(actions.setStatus('Streaming stopped'));
+            } else {
+                appendInfo(`--- Streamed ${total} bytes in ${seconds} s ---`);
+                dispatch(actions.setStatus(`Streamed ${name}`));
+            }
+        } catch (e) {
+            const reason = (e as Error).message || String(e);
+            appendInfo(`--- Streaming failed: ${reason} ---`);
+            dispatch(actions.setStatus(`Streaming failed: ${reason}`));
+        } finally {
+            streamAbort = undefined;
+            dispatch(actions.setStreaming(undefined));
+        }
     };
 
 let sequenceAbort: AbortController | undefined;
