@@ -151,7 +151,7 @@ npm run package        # builds and creates pc-nrfconnect-atcmder-<version>.tgz
 ./install-local.sh     # unpacks the newest .tgz into the local apps folder
 ```
 
-`install-local.sh` replaces any previous copy in `~/.nrfconnect-apps/local/pc-nrfconnect-atcmder`. To install a specific package, pass it as an argument: `./install-local.sh pc-nrfconnect-atcmder-1.2.2.tgz`.
+`install-local.sh` replaces any previous copy in `~/.nrfconnect-apps/local/pc-nrfconnect-atcmder`. To install a specific package, pass it as an argument: `./install-local.sh pc-nrfconnect-atcmder-1.2.3.tgz`.
 
 ### Manual Install (any OS, e.g. Windows)
 

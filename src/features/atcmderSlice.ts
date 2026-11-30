@@ -334,6 +334,25 @@ const slice = createSlice({
             state.page =
                 state.groups[state.currentGroup].length / PAGE_SIZE - 1;
         },
+        /* Deletes one page of `perPage` slots; the slots behind it move up. At least one page is kept. */
+        removePage(
+            state,
+            { payload }: PayloadAction<{ page: number; perPage: number }>
+        ) {
+            const list = state.groups[state.currentGroup];
+            const from = payload.page * payload.perPage;
+            const kept = list
+                .filter((_, n) => n < from || n >= from + payload.perPage)
+                .map((item, n) => ({ ...item, index: n }));
+            const next = padToPage(kept);
+            state.groups[state.currentGroup] = next;
+            state.page = Math.min(state.page, next.length / PAGE_SIZE - 1);
+            state.atPage = Math.min(
+                state.atPage,
+                Math.ceil(next.length / AT_SLOTS) - 1
+            );
+            state.targetSlot = undefined;
+        },
         updateItem(
             state,
             {

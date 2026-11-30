@@ -3,6 +3,7 @@
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { dialog } from '@electron/remote';
 import { Button } from '@nordicsemiconductor/pc-nrfconnect-shared';
 
 import { AT_COMMANDS } from '../core/atCatalog';
@@ -273,6 +274,28 @@ export default ({ compact = false }: { compact?: boolean }) => {
     const live = useRef({ current, pages, perPage });
     live.current = { current, pages, perPage };
 
+    const removePage = async () => {
+        const first = current * perPage;
+        const used = groups[currentGroup]
+            .slice(first, first + perPage)
+            .filter(i => i.title.text.trim()).length;
+        if (used > 0) {
+            const { response } = await dialog.showMessageBox({
+                type: 'warning',
+                buttons: ['Delete page', 'Cancel'],
+                defaultId: 1,
+                cancelId: 1,
+                title: 'Delete page',
+                message: `Delete page ${current + 1}?`,
+                detail: `${used} command${
+                    used === 1 ? '' : 's'
+                } on the page will be removed. The slots behind it move up.`,
+            });
+            if (response !== 0) return;
+        }
+        dispatch(actions.removePage({ page: current, perPage }));
+    };
+
     // Drag a slot by its number: it moves with the pointer, the others slide aside, and on release the
     // list is reordered. Holding it over the page buttons turns the page; the slot is then carried as a
     // floating copy and dropped on the row under the pointer.
@@ -497,7 +520,16 @@ export default ({ compact = false }: { compact?: boolean }) => {
                         compact ? goto(pages) : dispatch(actions.addPage())
                     }
                 >
-                    + Page
+                    +
+                </Button>
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={pages <= 1 || sequenceRunning}
+                    title="Delete this page; the slots behind it move up"
+                    onClick={removePage}
+                >
+                    −
                 </Button>
                 <div className="atcmder-spacer" />
                 {compact ? null : sequenceRunning ? (

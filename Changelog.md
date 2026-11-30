@@ -1,3 +1,7 @@
+## 1.2.3
+
+-   TERMINAL and AT COMMANDS tabs: a **−** button deletes the current page of slots (the **+** button adds one).
+
 ## 1.2.2
 
 -   Side panel: the Terminal Mode and Terminal groups are one Terminal group.
