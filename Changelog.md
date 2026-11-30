@@ -1,3 +1,7 @@
+## 1.2.1
+
+-   Terminal Mode: **Show timestamp** starts every output line with the time it arrived (also in the saved log).
+
 ## 1.2.0
 
 -   DFU tab: MCUboot serial recovery through `nrfutil mcu-manager`. Upload a .bin, .hex or multi-image .zip, read the image list, reset the device. The target is an image number or a slot (direct upload); the terminal connection is closed during the operation and restored afterwards.
