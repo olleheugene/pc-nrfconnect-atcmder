@@ -432,7 +432,7 @@ export default () => {
                 {flag('xAny', 'xany')}
             </Group>
 
-            <Group heading="Terminal Mode" collapsible>
+            <Group heading="Terminal" collapsible>
                 <StateSelector
                     items={MODES}
                     onSelect={i =>
@@ -484,48 +484,6 @@ export default () => {
                         label="Device controls echo"
                     />
                 )}
-            </Group>
-
-            <Group heading="AT Command List" collapsible>
-                <NumberInput
-                    label="Sequential time interval"
-                    title="Wait after each command of the sequential send"
-                    unit="ms"
-                    showSlider
-                    range={{ min: 0, max: 10000, step: 1 }}
-                    value={options.sequenceIntervalMs}
-                    onChange={v =>
-                        dispatch(
-                            actions.setOptions({
-                                sequenceIntervalMs: Math.min(
-                                    10000,
-                                    Math.max(0, Math.round(v))
-                                ),
-                            })
-                        )
-                    }
-                    disabled={state.sequenceRunning}
-                />
-                <Button
-                    variant="secondary"
-                    className="tw-w-full"
-                    disabled={state.sequenceRunning}
-                    title="Replace the slots with the AT commands of a .yaml file"
-                    onClick={loadList}
-                >
-                    Load
-                </Button>
-                <Button
-                    variant="secondary"
-                    className="tw-w-full"
-                    title="Save the AT commands in the slots to a .yaml file"
-                    onClick={saveList}
-                >
-                    Save
-                </Button>
-            </Group>
-
-            <Group heading="Terminal" collapsible>
                 <Toggle
                     isToggled={options.autoScroll}
                     onToggle={v =>
@@ -597,6 +555,45 @@ export default () => {
                         Stream File
                     </Button>
                 )}
+            </Group>
+
+            <Group heading="AT Command List" collapsible>
+                <NumberInput
+                    label="Sequential time interval"
+                    title="Wait after each command of the sequential send"
+                    unit="ms"
+                    showSlider
+                    range={{ min: 0, max: 10000, step: 1 }}
+                    value={options.sequenceIntervalMs}
+                    onChange={v =>
+                        dispatch(
+                            actions.setOptions({
+                                sequenceIntervalMs: Math.min(
+                                    10000,
+                                    Math.max(0, Math.round(v))
+                                ),
+                            })
+                        )
+                    }
+                    disabled={state.sequenceRunning}
+                />
+                <Button
+                    variant="secondary"
+                    className="tw-w-full"
+                    disabled={state.sequenceRunning}
+                    title="Replace the slots with the AT commands of a .yaml file"
+                    onClick={loadList}
+                >
+                    Load
+                </Button>
+                <Button
+                    variant="secondary"
+                    className="tw-w-full"
+                    title="Save the AT commands in the slots to a .yaml file"
+                    onClick={saveList}
+                >
+                    Save
+                </Button>
             </Group>
         </SidePanel>
     );

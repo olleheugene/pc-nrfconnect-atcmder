@@ -1,3 +1,7 @@
+## 1.2.2
+
+-   Side panel: the Terminal Mode and Terminal groups are one Terminal group.
+
 ## 1.2.1
 
 -   Terminal Mode: **Show timestamp** starts every output line with the time it arrived (also in the saved log).
