@@ -33,6 +33,7 @@ import {
     listPorts,
     normalizeSettings,
     type Parity,
+    setTimestamps,
     setTxEcho,
     toOpenOptions,
 } from '../core/serial';
@@ -93,6 +94,7 @@ export default () => {
         if (!options.charMode) setTxEcho('line');
         else setTxEcho(options.echoOnShell ? 'off' : 'chars');
     }, [options.charMode, options.echoOnShell]);
+    useEffect(() => setTimestamps(options.timestamp), [options.timestamp]);
 
     // With a device selected in nRF Connect's device selector, its serial ports are the choices.
     const device = useSelector(selectedDevice);
@@ -437,6 +439,14 @@ export default () => {
                         dispatch(actions.setOptions({ charMode: i === 1 }))
                     }
                     selectedItem={MODES[options.charMode ? 1 : 0]}
+                />
+                <Toggle
+                    isToggled={options.timestamp}
+                    onToggle={v =>
+                        dispatch(actions.setOptions({ timestamp: v }))
+                    }
+                    label="Show timestamp"
+                    title="Start every line of the terminal output with the time it arrived"
                 />
                 {!options.charMode ? (
                     <>

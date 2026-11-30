@@ -45,6 +45,8 @@ export interface Options {
     sequenceIntervalMs: number;
     /* Terminal: jump to the newest output whenever something is received. */
     autoScroll: boolean;
+    /* Terminal: every output line starts with the time it arrived. */
+    timestamp: boolean;
 }
 
 export interface CustomCommand {
@@ -126,6 +128,7 @@ const initialState: AtcmderState = {
         echoOnShell: true,
         sequenceIntervalMs: 1000,
         autoScroll: true,
+        timestamp: false,
     },
 };
 

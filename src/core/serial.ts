@@ -137,10 +137,47 @@ export const clearRaw = () => {
     rawListeners.forEach(l => l(null));
 };
 
+/*
+ * Timestamps: when on, every new line of the terminal output starts with the time it arrived. They are
+ * written into the output itself, so the saved log and a terminal that is shown again have them too.
+ */
+let timestamps = false;
+let atLineStart = true;
+export const setTimestamps = (on: boolean) => {
+    timestamps = on;
+};
+
+const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+const clock = () => {
+    const d = new Date();
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(
+        d.getSeconds()
+    )}.${pad(d.getMilliseconds(), 3)}`;
+};
+
+/* Puts the time in front of each line that starts in `text`; empty lines stay empty. */
+export const withTimestamps = (text: string, on: boolean, now = clock) => {
+    const parts = text.split('\n');
+    let out = '';
+    parts.forEach((part, i) => {
+        if (i > 0) {
+            out += '\n';
+            atLineStart = true;
+        }
+        if (part.length === 0) return;
+        if (on && atLineStart && part.replace(/\r/g, '').length > 0)
+            out += `\x1b[90m[${now()}]\x1b[39m `;
+        if (part.replace(/\r/g, '').length > 0) atLineStart = false;
+        out += part;
+    });
+    return out;
+};
+
 const publishRaw = (text: string) => {
     if (!text) return;
-    rawBuffer = (rawBuffer + text).slice(-RAW_LIMIT);
-    rawListeners.forEach(l => l(text));
+    const shown = withTimestamps(text, timestamps);
+    rawBuffer = (rawBuffer + shown).slice(-RAW_LIMIT);
+    rawListeners.forEach(l => l(shown));
 };
 
 export const isOpen = () => handle !== undefined && !closed;

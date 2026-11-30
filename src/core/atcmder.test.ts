@@ -76,3 +76,24 @@ describe('command list', () => {
         expect(() => parseCommandList('- index: -1')).toThrow(/index/);
     });
 });
+
+describe('terminal timestamps', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { withTimestamps } = require('./serial');
+    const now = () => '12:00:00.000';
+    const stamp = '\x1b[90m[12:00:00.000]\x1b[39m ';
+
+    it('puts the time in front of every line', () => {
+        expect(withTimestamps('a\r\nb\r\n', true, now)).toBe(
+            `${stamp}a\r\n${stamp}b\r\n`
+        );
+    });
+    it('does not stamp an empty line or the same line twice', () => {
+        expect(withTimestamps('\r\n', true, now)).toBe('\r\n');
+        expect(withTimestamps('x', true, now)).toBe(`${stamp}x`);
+        expect(withTimestamps('y\r\n', true, now)).toBe('y\r\n');
+    });
+    it('leaves the text alone when off', () => {
+        expect(withTimestamps('a\r\nb', false, now)).toBe('a\r\nb');
+    });
+});
