@@ -9,7 +9,10 @@ import {
     persistSerialPortOptions,
     selectedDevice,
 } from '@nordicsemiconductor/pc-nrfconnect-shared';
-import { NrfutilDeviceLib } from '@nordicsemiconductor/pc-nrfconnect-shared/nrfutil/device';
+import {
+    type NrfutilDevice,
+    NrfutilDeviceLib,
+} from '@nordicsemiconductor/pc-nrfconnect-shared/nrfutil/device';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import fs from 'fs';
 
@@ -47,6 +50,8 @@ export interface Options {
     autoScroll: boolean;
     /* Terminal: every output line starts with the time it arrived. */
     timestamp: boolean;
+    /* Serial number of the J-Link probe that resets the device; empty: the selected device or the only probe. */
+    resetProbe: string;
 }
 
 export interface CustomCommand {
@@ -129,6 +134,7 @@ const initialState: AtcmderState = {
         sequenceIntervalMs: 1000,
         autoScroll: true,
         timestamp: false,
+        resetProbe: '',
     },
 };
 
@@ -575,6 +581,30 @@ export const connectSerial =
         } catch (e) {
             dispatch(actions.setConnection({ connected: false }));
             if (e instanceof serial.ConflictingSettingsError) {
+                // Normally the app that opened the port first decides: join it with its settings.
+                try {
+                    const joined = await serial.joinActive(
+                        settings,
+                        onPortClosed(dispatch as never, getState)
+                    );
+                    dispatch(actions.replaceSettings(joined));
+                    dispatch(actions.setConnection({ connected: true }));
+                    const text = `${joined.port} @ ${joined.baudRate} bps`;
+                    dispatch(
+                        actions.setStatus(
+                            `Connected to ${text} (settings of the other app)`
+                        )
+                    );
+                    appendInfo(
+                        `--- Connected to ${text}; the port was open in another app, its settings are used ---`
+                    );
+                    dispatch(
+                        persistSerialPortOptions(serial.toOpenOptions(joined))
+                    );
+                    return;
+                } catch {
+                    // Not possible: let the user choose.
+                }
                 dispatch(actions.setConflict(true));
                 dispatch(
                     actions.setStatus(
@@ -622,10 +652,14 @@ export const toggleConnection =
         else await dispatch(connectSerial());
     };
 
-/* Resets the selected device over J-Link using nrfutil device. */
+/*
+ * Resets a device over J-Link using nrfutil device: the J-Link probe that is given or, without one,
+ * the selected device. A board whose J-Link and serial port are separate devices needs the probe.
+ */
 export const resetDevice =
-    (): AppThunk<RootState, Promise<void>> => async (dispatch, getState) => {
-        const device = selectedDevice(getState());
+    (probe?: NrfutilDevice): AppThunk<RootState, Promise<void>> =>
+    async (dispatch, getState) => {
+        const device = probe ?? selectedDevice(getState());
         if (!device?.traits?.jlink || !device.serialNumber) {
             dispatch(
                 actions.setStatus(

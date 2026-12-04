@@ -23,6 +23,11 @@ import {
 } from '@nordicsemiconductor/pc-nrfconnect-shared';
 import fs from 'fs';
 
+import {
+    type NrfutilDevice,
+    NrfutilDeviceLib,
+} from '@nordicsemiconductor/pc-nrfconnect-shared/nrfutil/device';
+
 import { familyFromBoard } from '../core/atCatalog';
 import { stripAnsi } from '../core/ansi';
 import { LINE_ENDINGS, LineEndingName } from '../core/lineEnding';
@@ -217,7 +222,72 @@ export default () => {
         lineEnding,
     ]);
 
-    const canReset = !!device?.traits?.jlink && !!device.serialNumber;
+    // The J-Link probes that are plugged in: on a custom board the probe and the serial port are
+    // often separate devices, and the serial port's device cannot reset anything.
+    const [probes, setProbes] = useState<NrfutilDevice[]>([]);
+    useEffect(() => {
+        let cancelled = false;
+        let task: { stop: () => void } | undefined;
+        const found = new Map<number, NrfutilDevice>();
+        const publish = () => setProbes([...found.values()]);
+        NrfutilDeviceLib.list(
+            { jlink: true },
+            list => {
+                found.clear();
+                list.forEach(d => found.set(d.id, d));
+                publish();
+            },
+            () => {},
+            {
+                onDeviceArrived: d => {
+                    found.set(d.id, d);
+                    publish();
+                },
+                onDeviceLeft: id => {
+                    found.delete(id);
+                    publish();
+                },
+            }
+        )
+            .then(t => {
+                if (cancelled) t.stop();
+                else task = t;
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+            task?.stop();
+        };
+    }, []);
+    const probeItems = [
+        { label: 'Auto', value: '' },
+        ...probes.flatMap(p =>
+            p.serialNumber
+                ? [
+                      {
+                          label: `${p.serialNumber}${
+                              p.devkit?.boardVersion
+                                  ? ` (${p.devkit.boardVersion})`
+                                  : ''
+                          }`,
+                          value: p.serialNumber,
+                      },
+                  ]
+                : []
+        ),
+    ];
+    const chosenProbe = probes.find(
+        p => !!p.serialNumber && p.serialNumber === options.resetProbe
+    );
+    // Auto: the selected device when it has a J-Link, otherwise the only probe that is plugged in.
+    const ownProbe = !!device?.traits?.jlink && !!device.serialNumber;
+    const autoProbe = ownProbe
+        ? undefined
+        : probes.length === 1
+        ? probes[0]
+        : undefined;
+    const probeForReset = chosenProbe ?? autoProbe;
+    const canReset = ownProbe || !!probeForReset?.serialNumber;
     const locked = connected || connecting || choices.length === 0;
     const set = (changes: Partial<typeof settings>) =>
         dispatch(actions.setSettings(changes));
@@ -353,16 +423,37 @@ export default () => {
                         ? 'Connecting...'
                         : 'Connect to port'}
                 </Button>
+                {probes.length > 0 && (
+                    <Dropdown
+                        label="J-Link for reset"
+                        items={probeItems}
+                        selectedItem={
+                            probeItems.find(
+                                i => i.value === options.resetProbe
+                            ) ?? probeItems[0]
+                        }
+                        onSelect={item =>
+                            dispatch(
+                                actions.setOptions({ resetProbe: item.value })
+                            )
+                        }
+                    />
+                )}
                 <Button
                     variant="secondary"
                     className="tw-w-full"
                     disabled={!canReset || resetting}
                     title={
                         canReset
-                            ? 'Reset the selected device via J-Link'
-                            : 'Select a device with J-Link to reset'
+                            ? `Reset ${
+                                  probeForReset?.serialNumber ??
+                                  'the selected device'
+                              } via J-Link`
+                            : probes.length > 1
+                            ? 'Choose a J-Link probe to reset with'
+                            : 'Plug in a J-Link probe or select a device with J-Link'
                     }
-                    onClick={() => dispatch(resetDevice())}
+                    onClick={() => dispatch(resetDevice(probeForReset))}
                 >
                     {resetting ? 'Resetting...' : 'Reset device (J-Link)'}
                 </Button>

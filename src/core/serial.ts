@@ -6,6 +6,7 @@ import { StringDecoder } from 'string_decoder';
 import type { AutoDetectTypes } from '@serialport/bindings-cpp';
 import {
     createSerialPort,
+    getSerialPortOptions,
     type SerialPort as SharedSerialPort,
 } from '@nordicsemiconductor/pc-nrfconnect-shared';
 import { type SerialPortOpenOptions, SerialPort } from 'serialport';
@@ -255,10 +256,40 @@ export const connect = async (
         await attach(port, s, onClosed);
     } catch (e) {
         const { message } = e as Error;
-        if (message.includes('FAILED_DIFFERENT_SETTINGS'))
+        // Another nRF Connect app has the port open with other settings (and may have locked them).
+        if (/FAILED_DIFFERENT_SETTINGS|locked/i.test(message))
             throw new ConflictingSettingsError(message);
         throw e;
     }
+};
+
+/*
+ * The port is open in another nRF Connect app with other settings: join it with the settings it has
+ * now. The settings it uses are returned; they replace the ones that were selected here.
+ */
+export const joinActive = async (
+    s: SerialSettings,
+    onClosed: (reason?: string) => void
+): Promise<SerialSettings> => {
+    const active = await getSerialPortOptions(s.port);
+    if (!active) throw new Error('Could not read the settings of the open port');
+    const port = await createSerialPort(active, {
+        overwrite: false,
+        settingsLocked: false,
+    });
+    const next: SerialSettings = {
+        port: s.port,
+        baudRate: active.baudRate,
+        dataBits: active.dataBits as SerialSettings['dataBits'],
+        stopBits: active.stopBits as SerialSettings['stopBits'],
+        parity: active.parity as SerialSettings['parity'],
+        rtscts: active.rtscts,
+        xon: active.xon,
+        xoff: active.xoff,
+        xany: active.xany,
+    };
+    await attach(port, next, onClosed);
+    return next;
 };
 
 export const disconnect = async () => {
