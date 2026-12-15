@@ -138,10 +138,11 @@ export default () => {
     useEffect(() => {
         // A port that is not one of the device's is replaced by the first one, so that a port left
         // over from another device is not taken for the selected one.
+        // With several ports the first one is selected, the others stay in the list.
         if (choices.length > 0 && !choices.includes(settings.port))
             dispatch(actions.setSettings({ port: choices[0] }));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [deviceKey]);
+    }, [deviceKey, settings.port]);
 
     // An nRF91 / nRF93 board that gets selected picks its AT command list. After that the list is
     // whatever the user chooses, until another such board is selected.
@@ -406,6 +407,7 @@ export default () => {
                 <Dropdown
                     onSelect={({ value }) => set({ port: value })}
                     items={portItems}
+                    defaultButtonLabel={selectedPort.label as string}
                     selectedItem={selectedPort}
                     disabled={locked}
                 />
