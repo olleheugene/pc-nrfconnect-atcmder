@@ -1,3 +1,9 @@
+## 1.2.4
+
+-   Side panel: the Terminal group is open by default.
+-   Serial port: with several ports on a device the first one is selected automatically, all of them stay in the list.
+-   **Clear Terminal** is coloured (with a border) while the terminal has text.
+
 ## 1.2.3
 
 -   TERMINAL and AT COMMANDS tabs: a **−** button deletes the current page of slots (the **+** button adds one).
