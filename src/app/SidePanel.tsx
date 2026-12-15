@@ -523,7 +523,11 @@ export default () => {
                 {flag('xAny', 'xany')}
             </Group>
 
-            <Group heading="Terminal" collapsible>
+            <Group
+                heading="Terminal"
+                collapsible
+                defaultCollapsed={false}
+            >
                 <StateSelector
                     items={MODES}
                     onSelect={i =>
