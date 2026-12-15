@@ -37,6 +37,7 @@ import {
     getRawBuffer,
     listPorts,
     normalizeSettings,
+    onRaw,
     type Parity,
     setTimestamps,
     setTxEcho,
@@ -92,6 +93,17 @@ export default () => {
         status,
     } = state;
     const { options } = state;
+
+    // The Clear Terminal button is coloured while the terminal has text.
+    const [hasText, setHasText] = useState(() => getRawBuffer().length > 0);
+    useEffect(
+        () =>
+            onRaw(text => {
+                if (text === null) setHasText(false);
+                else if (text) setHasText(true);
+            }),
+        []
+    );
 
     // What the terminal shows for what is sent: the line in Line mode, the characters in Shell mode
     // when the device does not echo them itself.
@@ -615,8 +627,10 @@ export default () => {
                     Scroll to bottom
                 </Button>
                 <Button
-                    variant="secondary"
-                    className="tw-w-full"
+                    variant={hasText ? 'primary' : 'secondary'}
+                    className={`tw-w-full${
+                        hasText ? ' atcmder-clear-active' : ''
+                    }`}
                     onClick={() => clearRaw()}
                 >
                     Clear Terminal

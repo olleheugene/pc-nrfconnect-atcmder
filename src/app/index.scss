@@ -904,3 +904,8 @@ body.atcmder-resizing {
     min-width: 260px;
     max-width: 100%;
 }
+
+// Clear Terminal while the terminal has text: the primary (Nordic blue) button gets a darker border.
+.tw-preflight.atcmder-clear-active {
+    border: 1px solid #00758f;
+}
