@@ -1,3 +1,7 @@
+## 1.3.3
+
+-   DFU tab: the Image section is laid out as a form with aligned labels, and the Upload, Read image list and Reset device buttons in a row below it.
+
 ## 1.3.2
 
 -   Fix: the update from GitHub failed with "EINVAL: invalid argument, rename".
