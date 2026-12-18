@@ -90,8 +90,8 @@ export default () => {
                         recovery button while resetting it).
                     </li>
                     <li>
-                        Select the device and its serial port in the side
-                        panel and press Connect to port.
+                        Select the device and its serial port in the side panel
+                        and press Connect to port.
                     </li>
                     <li>Select the image file and press Upload.</li>
                 </ol>
@@ -104,96 +104,108 @@ export default () => {
 
             <div className="atcmder-help">
                 <h4>Image</h4>
-                <div className="atcmder-dfu-row">
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={choose}
-                    >
-                        Select image...
-                    </Button>
-                    <span className="atcmder-mono">
-                        {dfu.fileName
-                            ? `${dfu.fileName} (${kib(size)})`
-                            : 'No file selected'}
-                    </span>
-                </div>
-                <div className="atcmder-dfu-row">
+                <div className="atcmder-dfu-form">
+                    <span className="atcmder-dfu-label">Image file</span>
+                    <div className="atcmder-dfu-field">
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={busy}
+                            onClick={choose}
+                        >
+                            Select image...
+                        </Button>
+                        <span
+                            className="atcmder-mono atcmder-dfu-file"
+                            title={dfu.filePath ?? undefined}
+                        >
+                            {dfu.fileName
+                                ? `${dfu.fileName} (${kib(size)})`
+                                : 'No file selected'}
+                        </span>
+                    </div>
                     <label
+                        className="atcmder-dfu-label"
                         htmlFor="atcmder-dfu-mode"
                         title="Image number: the number is the MCUboot image. Slot: the number selects the slot directly (MCUboot built with CONFIG_BOOT_SERIAL_DIRECT_IMAGE_UPLOAD)."
                     >
                         Target
                     </label>
-                    <select
-                        id="atcmder-dfu-mode"
-                        value={dfu.targetMode}
-                        disabled={busy}
-                        onChange={e =>
-                            setDfuOptions({
-                                targetMode: e.target.value as 'image' | 'slot',
-                            })
-                        }
-                    >
-                        <option value="image">Image number</option>
-                        <option value="slot">Slot</option>
-                    </select>
-                    {dfu.targetMode === 'image' ? (
-                        <input
-                            type="number"
-                            className="form-control form-control-sm atcmder-dfu-number"
-                            min={0}
-                            max={15}
-                            step={1}
-                            value={dfu.imageIndex}
-                            disabled={busy}
-                            onChange={e =>
-                                setDfuOptions({
-                                    imageIndex: Math.max(
-                                        0,
-                                        Math.min(
-                                            15,
-                                            Math.floor(
-                                                Number(e.target.value)
-                                            ) || 0
-                                        )
-                                    ),
-                                })
-                            }
-                        />
-                    ) : (
+                    <div className="atcmder-dfu-field">
                         <select
-                            value={Math.min(dfu.slotIndex, slots - 1)}
+                            id="atcmder-dfu-mode"
+                            value={dfu.targetMode}
                             disabled={busy}
-                            title="The slots the device reported; read the image list first to see them"
                             onChange={e =>
                                 setDfuOptions({
-                                    slotIndex: Number(e.target.value),
+                                    targetMode: e.target.value as
+                                        | 'image'
+                                        | 'slot',
                                 })
                             }
                         >
-                            {Array.from({ length: slots }, (_, n) => (
-                                <option key={n} value={n}>
-                                    {`Slot ${n}${
-                                        dfu.images?.[n]
-                                            ? ` (${dfu.images[n].hash.slice(
-                                                  0,
-                                                  8
-                                              )})`
-                                            : ''
-                                    }`}
-                                </option>
-                            ))}
+                            <option value="image">Image number</option>
+                            <option value="slot">Slot</option>
                         </select>
-                    )}
-                    <Toggle
-                        label="Reset when done"
-                        isToggled={dfu.resetAfter}
-                        onToggle={v => setDfuOptions({ resetAfter: v })}
-                    />
+                        {dfu.targetMode === 'image' ? (
+                            <input
+                                type="number"
+                                className="form-control form-control-sm atcmder-dfu-number"
+                                min={0}
+                                max={15}
+                                step={1}
+                                value={dfu.imageIndex}
+                                disabled={busy}
+                                onChange={e =>
+                                    setDfuOptions({
+                                        imageIndex: Math.max(
+                                            0,
+                                            Math.min(
+                                                15,
+                                                Math.floor(
+                                                    Number(e.target.value)
+                                                ) || 0
+                                            )
+                                        ),
+                                    })
+                                }
+                            />
+                        ) : (
+                            <select
+                                value={Math.min(dfu.slotIndex, slots - 1)}
+                                disabled={busy}
+                                title="The slots the device reported; read the image list first to see them"
+                                onChange={e =>
+                                    setDfuOptions({
+                                        slotIndex: Number(e.target.value),
+                                    })
+                                }
+                            >
+                                {Array.from({ length: slots }, (_, n) => (
+                                    <option key={n} value={n}>
+                                        {`Slot ${n}${
+                                            dfu.images?.[n]
+                                                ? ` (${dfu.images[n].hash.slice(
+                                                      0,
+                                                      8
+                                                  )})`
+                                                : ''
+                                        }`}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </div>
+                    <span className="atcmder-dfu-label">After upload</span>
+                    <div className="atcmder-dfu-field">
+                        <Toggle
+                            label="Reset when done"
+                            isToggled={dfu.resetAfter}
+                            onToggle={v => setDfuOptions({ resetAfter: v })}
+                        />
+                    </div>
                 </div>
-                <div className="atcmder-dfu-row">
+                <div className="atcmder-dfu-actions">
                     {busy && startedAt && percent < 100 ? (
                         <Button
                             variant="danger"
@@ -238,7 +250,9 @@ export default () => {
                         <span>
                             {percent}% ({kib(sent)} / {kib(size)}
                             {seconds > 0 && sent > 0
-                                ? `, ${(sent / 1024 / seconds).toFixed(1)} KiB/s`
+                                ? `, ${(sent / 1024 / seconds).toFixed(
+                                      1
+                                  )} KiB/s`
                                 : ''}
                             )
                         </span>
@@ -302,7 +316,9 @@ export default () => {
                         ✕
                     </button>
                 </h4>
-                <pre ref={logEl} className="atcmder-mono">{dfu.log.join('\n')}</pre>
+                <pre ref={logEl} className="atcmder-mono">
+                    {dfu.log.join('\n')}
+                </pre>
             </div>
         </div>
     );

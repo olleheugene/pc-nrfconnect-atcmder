@@ -863,6 +863,67 @@ body.atcmder-resizing {
         gap: 8px;
     }
 }
+// The Image form: labels in one column, the controls in the other, the actions in a row below.
+.atcmder-dfu-form {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 16px;
+    margin: 8px 0 12px;
+
+    label {
+        margin: 0;
+    }
+    select {
+        height: 28px;
+        min-width: 150px;
+        padding: 0 8px;
+        border: 1px solid #b6c1cc;
+        border-radius: 2px;
+        background: #fff;
+    }
+    .form-control.atcmder-dfu-number {
+        height: 28px;
+    }
+    .toggle {
+        flex-direction: row;
+        align-items: center;
+    }
+    .toggle label {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+}
+.atcmder-dfu-label {
+    color: #56677a;
+    font-size: 12px;
+    font-weight: 500;
+}
+.atcmder-dfu-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.atcmder-dfu-file {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.atcmder-dfu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #dbe3ea;
+    // Same width for the three buttons.
+    button {
+        min-width: 120px;
+    }
+}
 .atcmder-dfu-progress {
     display: flex;
     align-items: center;
