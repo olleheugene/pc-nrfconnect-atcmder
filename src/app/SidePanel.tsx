@@ -56,6 +56,7 @@ import {
     toggleConnection,
 } from '../features/atcmderSlice';
 import { useAtcmder, useAtcmderDispatch } from '../features/hooks';
+import UpdateDialog from '../features/UpdateDialog';
 import {
     convertToDropDownItems,
     convertToNumberDropDownItems,
@@ -405,6 +406,7 @@ export default () => {
 
     return (
         <SidePanel className="atcmder-side">
+            <UpdateDialog />
             <ConflictingSettingsDialog
                 isVisible={conflict}
                 localSettings={toOpenOptions(settings)}

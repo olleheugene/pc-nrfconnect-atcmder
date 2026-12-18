@@ -167,6 +167,12 @@ npm run package        # builds and creates pc-nrfconnect-atcmder-<version>.tgz
 
 Restart nRF Connect for Desktop. ATCMDer appears under **Local apps**; click **Open**. After installing a new build, restart nRF Connect for Desktop again to load it.
 
+### Updates from GitHub
+
+At start-up ATCMDer looks up the latest release of this repository on GitHub. When it is newer than the installed version, a dialog shows its release notes and asks whether to update; **Update** downloads the package and installs it with one progress bar, **Skip this version** stops asking for that version. Restart nRF Connect for Desktop afterwards. Without a connection the app starts as usual.
+
+To publish an update: raise the version (`package.json`, `package-lock.json`, `Changelog.md`), run `npm run package`, and create a GitHub release with the tag `v<version>`, the notes as its description and `pc-nrfconnect-atcmder-<version>.tgz` attached. The repository must be public for the app to read the release.
+
 ### Development
 
 `npm run watch` rebuilds on every change and `npm run check` runs the type check (and lint where available). Link the app as described in the [pc-nrfconnect-shared](https://github.com/NordicSemiconductor/pc-nrfconnect-shared) documentation.

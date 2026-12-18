@@ -909,3 +909,25 @@ body.atcmder-resizing {
 .tw-preflight.atcmder-clear-active {
     border: 1px solid #00758f;
 }
+
+// Update dialog: release notes and the one progress bar of download and installation.
+.atcmder-update-notes {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    white-space: pre-wrap;
+    font-size: 12px;
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+}
+.atcmder-progress {
+    height: 10px;
+    margin-top: 8px;
+    background: #e5e7eb;
+    overflow: hidden;
+}
+.atcmder-progress-bar {
+    height: 100%;
+    background: #00a9ce;
+    transition: width 0.15s ease;
+}
