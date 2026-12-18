@@ -1,6 +1,6 @@
 {
     "name": "pc-nrfconnect-atcmder",
-    "version": "1.2.4",
+    "version": "1.3.0",
     "description": "ATCMDer - serial terminal with predefined and sequential AT commands",
     "displayName": "ATCMDer",
     "repository": {
