@@ -1,6 +1,7 @@
-## 1.3.1
+## 1.3.2
 
 -   Fix: the update from GitHub failed with "EINVAL: invalid argument, rename".
+-   HELP tab: the Modem firmware section says that the AT command list does not depend on the modem firmware version; the table of firmware and NCS versions is removed.
 
 ## 1.3.0
 
