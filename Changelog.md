@@ -1,3 +1,7 @@
+## 1.3.1
+
+-   Fix: the update from GitHub failed with "EINVAL: invalid argument, rename".
+
 ## 1.3.0
 
 -   Updates from GitHub: at start-up ATCMDer looks for a newer release. A dialog shows its release notes and asks whether to update; download and installation share one progress bar. A version can be skipped. Restart nRF Connect for Desktop after an update.
