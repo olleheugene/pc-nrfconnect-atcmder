@@ -136,7 +136,7 @@ describe('checkForUpdate / installUpdate', () => {
                 assetSize: 0,
                 pageUrl: '',
             },
-            app,
+            `${app}${path.sep}`,
             p => seen.push(p)
         );
         expect(fs.readdirSync(app).sort()).toEqual(['dist', 'package.json']);

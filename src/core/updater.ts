@@ -248,8 +248,10 @@ export const installUpdate = async (
     if (!files.some(f => f.name === 'package.json'))
         throw new Error('The downloaded package is not an app package');
 
-    const stage = `${appDir}.update-${Date.now()}`;
-    const backup = `${appDir}.old-${Date.now()}`;
+    // getAppDir() ends with a slash; without removing it the siblings would be created inside the app.
+    const dir = path.resolve(appDir);
+    const stage = `${dir}.update-${Date.now()}`;
+    const backup = `${dir}.old-${Date.now()}`;
     const install = (fraction: number) =>
         onProgress(
             (DOWNLOAD_SHARE + (1 - DOWNLOAD_SHARE) * fraction) * 100,
@@ -257,11 +259,11 @@ export const installUpdate = async (
         );
     try {
         writeFiles(files, stage, f => install(f * 0.9));
-        fs.renameSync(appDir, backup);
+        fs.renameSync(dir, backup);
         try {
-            fs.renameSync(stage, appDir);
+            fs.renameSync(stage, dir);
         } catch (e) {
-            fs.renameSync(backup, appDir);
+            fs.renameSync(backup, dir);
             throw e;
         }
         install(0.95);
