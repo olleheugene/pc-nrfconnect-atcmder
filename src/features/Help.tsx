@@ -51,42 +51,15 @@ export default () => (
             custom commands as .yaml, .json or .txt files. The search finds
             words in the command and in its description.{' '}
         </p>
-        <h5>Supported NCS / modem firmware</h5>
+        <h5>Modem firmware</h5>
         <p>
-            The AT command lists follow the Nordic AT command reference of each
-            modem family. The app talks to the modem over the serial port, so
-            what matters is the modem firmware on the device; the nRF Connect
-            SDK (NCS) versions below are those Nordic lists as verified with
-            that firmware.
-        </p>
-        <table className="atcmder-shortcuts">
-            <tbody>
-                <tr>
-                    <td>nRF9160</td>
-                    <td>
-                        Modem firmware 1.3.x (up to 1.3.7), NCS up to v3.4.0 LTS
-                    </td>
-                </tr>
-                <tr>
-                    <td>nRF91x1</td>
-                    <td>
-                        Modem firmware 2.0.x (nRF9161: 2.0.4), NCS up to v3.4.0
-                        LTS
-                    </td>
-                </tr>
-                <tr>
-                    <td>nRF93M1</td>
-                    <td>
-                        Modem firmware 1.5.x (LABA), 2.1.x (LACA); see the
-                        nRF93M1 release notes for the NCS version
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p>
-            Command syntax can differ between modem firmware versions, so check
-            the AT command reference for the version on your device. Source:
-            Nordic compatibility matrices, as of 2026-07.
+            The AT command list of each modem family is read from Nordic's AT
+            command reference of that family. The app does not read the modem
+            firmware version from the device, so the list is the same for every
+            firmware of a family: a command in the list may be missing or work
+            differently on an older or newer firmware. To see what your modem
+            firmware supports, send <code>AT+CGMR</code> for its version and
+            check the AT command reference for that version.
         </p>
         <h5>HEX mode</h5>
         <p>
